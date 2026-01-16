@@ -47,8 +47,7 @@ const ConfirmForgotPassword = ({ route }: RootScreenProps<Paths.CONFIRM_FORGOT_P
               formik.setFieldValue('code', Number(value));
               formik.setFieldTouched('code', true, false);
             }}
-            error={formik.errors.code}
-            touched={formik.touched.code}
+            error={formik.touched.code && formik.errors.code ? formik.errors.code : undefined}
           />
         </ScrollView>
 
@@ -56,7 +55,7 @@ const ConfirmForgotPassword = ({ route }: RootScreenProps<Paths.CONFIRM_FORGOT_P
           <PrimaryButton
             label={verifyPasswordResetCodeLoading ? 'Loading...' : 'Change Password'}
             onPress={formik.handleSubmit}
-            disabled={!formik.isValid || !formik.dirty}
+            disabled={!formik.isValid || !formik.dirty || String(formik.values.code).length !== 6}
           />
           <PrimaryButton
             label={canResend ? 'Resend Code' : `Resend in ${timeLeft}s`}

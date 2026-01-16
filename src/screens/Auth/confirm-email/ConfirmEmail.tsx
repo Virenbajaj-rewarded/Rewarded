@@ -43,8 +43,7 @@ const ConfirmEmail = ({ route }: RootScreenProps<Paths.CONFIRM_EMAIL>) => {
               formik.setFieldValue('code', Number(value));
               formik.setFieldTouched('code', true, false);
             }}
-            error={formik.errors.code}
-            touched={formik.touched.code}
+            error={formik.touched.code && formik.errors.code ? formik.errors.code : undefined}
           />
         </ScrollView>
 
@@ -52,7 +51,7 @@ const ConfirmEmail = ({ route }: RootScreenProps<Paths.CONFIRM_EMAIL>) => {
           <PrimaryButton
             label={confirmEmailLoading ? 'Loading...' : 'Create Account'}
             onPress={formik.handleSubmit}
-            disabled={!formik.isValid || !formik.dirty}
+            disabled={!formik.isValid || !formik.dirty || String(formik.values.code).length !== 6}
           />
           <PrimaryButton
             label={canResend ? 'Resend Code' : `Resend in ${timeLeft}s`}

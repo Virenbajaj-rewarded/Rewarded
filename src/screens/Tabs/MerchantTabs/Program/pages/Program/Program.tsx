@@ -39,40 +39,24 @@ export default function Program({
       <View style={styles.header}>
         <View style={styles.pointsIssuedContainer}>
           <Typography fontVariant="regular" fontSize={14} color="#D8E6FD">
-            Points Issued
+            CAD Points Issued
           </Typography>
           <Typography fontVariant="medium" fontSize={24} color="#FFFFFF">
-            {merchantBalance ?? 'No points yet'}
+            {merchantBalance?.budgetPoints ?? 'No points yet'}
           </Typography>
         </View>
 
-        <View style={styles.availableUSDContainerWrapper}>
-          <View style={styles.availableUSDContainer}>
-            <Typography fontVariant="regular" fontSize={14} color="#8C8C8C">
-              Available USD
-            </Typography>
-            <View style={styles.availableUSDBalanceContainer}>
-              <View style={styles.availableUSDBalanceText}>
-                <Typography fontVariant="medium" fontSize={20} color="#FFFFFF">
-                  ${merchantBalance}
-                </Typography>
-              </View>
-              <IconByVariant path="usd" width={24} height={24} color="#FFFFFF" />
+        <View style={styles.availableUSDContainer}>
+          <Typography fontVariant="regular" fontSize={14} color="#8C8C8C">
+            Available Points
+          </Typography>
+          <View style={styles.availableUSDBalanceContainer}>
+            <View style={styles.availableUSDBalanceText}>
+              <Typography fontVariant="medium" fontSize={20} color="#FFFFFF">
+                CAD {merchantBalance?.points}
+              </Typography>
             </View>
-          </View>
-
-          <View style={styles.availableUSDContainer}>
-            <Typography fontVariant="regular" fontSize={14} color="#8C8C8C">
-              Available USDS
-            </Typography>
-            <View style={styles.availableUSDBalanceContainer}>
-              <View style={styles.availableUSDBalanceText}>
-                <Typography fontVariant="medium" fontSize={20} color="#FFFFFF">
-                  ${merchantBalance}
-                </Typography>
-              </View>
-              <IconByVariant path="usd" width={24} height={24} color="#FFFFFF" />
-            </View>
+            <IconByVariant path="usd" width={24} height={24} color="#FFFFFF" />
           </View>
         </View>
         <PrimaryButton

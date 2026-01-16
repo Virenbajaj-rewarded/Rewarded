@@ -24,3 +24,4 @@ export { default as Tag } from './Tag/Tag';
 export { PercentageSlider } from './PercentageSlider';
 export { PaymentMethodModal } from './PaymentMethodModal';
 export type { PaymentMethodModalProps } from './PaymentMethodModal';
+export { default as FastImage } from './atoms/FastImage';

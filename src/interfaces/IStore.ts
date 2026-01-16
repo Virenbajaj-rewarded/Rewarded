@@ -18,6 +18,7 @@ export interface IStore {
   description: string;
   rewardPoints: number;
   spent: number;
+  spentProgress: number;
   activeRewardProgram: IActiveRewardProgram;
   status: string;
   createdAt: Date;

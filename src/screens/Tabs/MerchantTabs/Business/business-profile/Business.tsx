@@ -1,12 +1,13 @@
-import { View, ScrollView, Image, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, ScrollView, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { MerchantTabCombinedScreenProps } from '@/navigation/types.ts';
 import { MerchantTabPaths } from '@/navigation/paths.ts';
 import { styles } from './Business.styles';
-import { Typography, PrimaryButton } from '@/components';
+import { Typography, PrimaryButton, FastImage } from '@/components';
 import { useBusiness } from './useBusiness';
 import SafeScreen from '@/components/templates/SafeScreen';
 import IconByVariant from '@/components/atoms/IconByVariant';
-import { EIndustryDisplayNames, EProgramStrategy } from '@/enums';
+import { EIndustryDisplayNames } from '@/enums';
+import { formatStrategyLabel } from '@/utils';
 
 export default function Business({}: MerchantTabCombinedScreenProps<MerchantTabPaths.BUSINESS>) {
   const {
@@ -45,15 +46,12 @@ export default function Business({}: MerchantTabCombinedScreenProps<MerchantTabP
         <View style={styles.businessHeaderSection}>
           <View style={styles.logoContainer}>
             <View style={styles.logoOuter}>
-              {merchant.logoUrl ? (
-                <Image source={{ uri: merchant.logoUrl }} style={styles.logoImage} />
-              ) : (
-                <View style={styles.logoPlaceholder}>
-                  <Typography fontVariant="bold" fontSize={24} color="#fff">
-                    Logo
-                  </Typography>
-                </View>
-              )}
+              <FastImage
+                uri={merchant.logoUrl}
+                style={styles.logoImage}
+                placeholderStyle={styles.logoPlaceholder}
+                placeholderText="Logo"
+              />
             </View>
           </View>
 
@@ -74,11 +72,7 @@ export default function Business({}: MerchantTabCombinedScreenProps<MerchantTabP
             textAlign="center"
             style={styles.cashback}
           >
-            {merchant?.activeRewardProgram
-              ? merchant?.activeRewardProgram?.strategy === EProgramStrategy.PERCENT_BACK
-                ? `${merchant?.activeRewardProgram?.percentBack}% on purchases`
-                : `Spend ${merchant?.activeRewardProgram?.spendThreshold} to earn ${merchant?.activeRewardProgram?.rewardPercent}%`
-              : 'No specific reward program'}
+            {formatStrategyLabel(merchant?.activeRewardProgram)}
           </Typography>
         </View>
 

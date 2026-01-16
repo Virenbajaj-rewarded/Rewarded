@@ -42,6 +42,7 @@ export default function BottomTabNavigator({
 
   const tabScreenOptions: BottomTabNavigationOptions = {
     headerShown: true,
+    tabBarHideOnKeyboard: true,
     headerStyle: {
       backgroundColor: '#000000',
     },

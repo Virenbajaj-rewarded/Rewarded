@@ -43,7 +43,7 @@ export const useRequestPoints = (
 
   const formik = useFormik<IRequestPointsFormValues>({
     initialValues: {
-      points: '0',
+      points: '',
       comment: '',
     },
     validationSchema: requestPointsValidationSchema,

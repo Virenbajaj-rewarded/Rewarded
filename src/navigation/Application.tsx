@@ -33,6 +33,7 @@ import {
   ScanUser,
   RequestPoints,
   TopUpStore,
+  RenewProgram,
 } from '@/screens';
 import { EditBusiness } from '@/screens/Tabs/MerchantTabs/Business';
 import BottomTabNavigator from '@/navigation/BottomTabNavigator';
@@ -199,7 +200,11 @@ function ApplicationNavigator() {
                 name={Paths.SIGNUP_MERCHANT_SUCCESS}
               />
               <Stack.Screen
-                options={{ headerShown: true, headerTitle: 'Confirm your email' }}
+                options={{
+                  headerShown: false,
+                  gestureEnabled: false,
+                  headerBackVisible: false,
+                }}
                 component={ConfirmEmail}
                 name={Paths.CONFIRM_EMAIL}
               />
@@ -303,6 +308,11 @@ function ApplicationNavigator() {
             options={{ headerShown: true, headerTitle: '' }}
             name={Paths.TOP_UP_PROGRAM}
             component={TopUpProgram}
+          />
+          <Stack.Screen
+            options={{ headerShown: true, headerTitle: '' }}
+            name={Paths.RENEW_PROGRAM}
+            component={RenewProgram}
           />
           <Stack.Screen
             component={ChangePassword}

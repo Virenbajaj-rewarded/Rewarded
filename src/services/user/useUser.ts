@@ -6,7 +6,7 @@ import {
   useInfiniteQuery,
 } from '@tanstack/react-query';
 import { UserServices } from './userService';
-import { IGetUserResponse } from '@/services/user/user.types';
+import { IGetUserResponse, IGetBalanceResponse } from '@/services/user/user.types';
 import { getAuthState } from '@/services/auth/authStorage';
 
 export const enum UserQueryKey {
@@ -28,15 +28,18 @@ const useFetchProfileQuery = () => {
 };
 
 export const useFetchBalanceQuery = () =>
-  useQuery({
+  useQuery<IGetBalanceResponse>({
     queryFn: () => UserServices.fetchBalance(),
     queryKey: [UserQueryKey.fetchBalance],
     staleTime: 300000,
-    refetchOnWindowFocus: 'always',
-    refetchOnReconnect: 'always',
+    refetchInterval: 7000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     //TODO: Remove this after push notifications are implemented
-    refetchInterval: 5000,
-    placeholderData: 0,
+    placeholderData: {
+      points: 0,
+      budgetPoints: 0,
+    },
   });
 
 export const useFetchUserById = (id?: string) =>
@@ -58,7 +61,7 @@ export const useFetchTransactionHistoryQuery = () =>
     },
     initialPageParam: 1,
     // TODO: Remove this after push notifications are implemented
-    refetchInterval: 5000,
+    refetchInterval: 7000,
     staleTime: 180000,
   });
 

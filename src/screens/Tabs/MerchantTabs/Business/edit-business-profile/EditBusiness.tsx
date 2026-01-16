@@ -3,14 +3,20 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { FormikProvider } from 'formik';
 import { RootScreenProps } from '@/navigation/types';
 import { Paths } from '@/navigation/paths';
-import { Typography, PrimaryButton, TextField, Selector, AddressAutocomplete } from '@/components';
+import {
+  Typography,
+  PrimaryButton,
+  TextField,
+  Selector,
+  AddressAutocomplete,
+  FastImage,
+} from '@/components';
 import { styles } from './EditBusiness.styles';
 import { useEditBusiness } from './useEditBusiness';
 import SafeScreen from '@/components/templates/SafeScreen';
@@ -62,21 +68,17 @@ export default function EditBusiness({}: RootScreenProps<Paths.EDIT_BUSINESS>) {
             keyboardDismissMode="on-drag"
             style={styles.container}
             contentContainerStyle={styles.contentContainer}
+            automaticallyAdjustKeyboardInsets
             keyboardShouldPersistTaps="handled"
           >
             <View style={styles.photoContainer}>
-              {selectedImage || merchant.logoUrl ? (
-                <Image
-                  source={{ uri: selectedImage || merchant.logoUrl || undefined }}
-                  style={styles.photoImage}
-                />
-              ) : (
-                <View style={styles.photoPlaceholder}>
-                  <Typography fontVariant="bold" fontSize={24} color="#FFFFFF">
-                    Logo
-                  </Typography>
-                </View>
-              )}
+              <FastImage
+                uri={selectedImage || merchant.logoUrl || undefined}
+                style={styles.photoImage}
+                placeholderStyle={styles.photoPlaceholder}
+                placeholderText="Logo"
+              />
+
               <TouchableOpacity
                 onPress={handleChangePhoto}
                 disabled={isUploadingLogo}

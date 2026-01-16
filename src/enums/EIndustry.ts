@@ -87,3 +87,48 @@ export const EIndustryDisplayNames: Record<EIndustry, string> = {
   [EIndustry.MARKETING_ADVERTISING_AGENCY]: 'Marketing / Advertising Agency',
   [EIndustry.ACCOUNTING_BOOKKEEPING]: 'Accounting / Bookkeeping',
 };
+
+export const EIndustryColors: Record<EIndustry, string> = {
+  [EIndustry.HAIR_SALON_BARBER_SHOP]: '#EC4899', // Pink
+  [EIndustry.NAIL_SALON_SPA]: '#F472B6', // Light Pink
+  [EIndustry.MASSAGE_THERAPY]: '#F59E0B', // Amber
+  [EIndustry.TATTOO_PIERCING_STUDIO]: '#8B5CF6', // Purple
+  [EIndustry.PERSONAL_TRAINER_FITNESS_COACH]: '#10B981', // Emerald Green
+  [EIndustry.LIFE_COACH_BUSINESS_COACH]: '#06B6D4', // Cyan
+  [EIndustry.YOGA_PILATES_STUDIO]: '#14B8A6', // Teal
+  [EIndustry.GYM_FITNESS_CENTER]: '#3C83F6', // Blue
+  [EIndustry.PHOTOGRAPHY_VIDEOGRAPHY]: '#6366F1', // Indigo
+  [EIndustry.EVENT_PLANNING_WEDDING_SERVICES]: '#9333EA', // Violet
+  [EIndustry.CLEANING_SERVICES]: '#84CC16', // Lime
+  [EIndustry.PEST_CONTROL]: '#22C55E', // Green
+  [EIndustry.TAILORING_ALTERATIONS]: '#F97316', // Orange
+  [EIndustry.LAUNDRY_DRY_CLEANING]: '#0EA5E9', // Sky Blue
+  [EIndustry.PET_GROOMING_PET_SITTING]: '#A855F7', // Purple
+  [EIndustry.AUTO_DETAILING_CAR_WASH]: '#EF4444', // Red
+  [EIndustry.MECHANICS_AUTO_REPAIR]: '#DC2626', // Dark Red
+  [EIndustry.MOVERS_TRANSPORTATION_SERVICES]: '#64748B', // Slate
+  [EIndustry.MEDICAL_CLINIC_DOCTOR_OFFICE]: '#059669', // Emerald
+  [EIndustry.DENTAL_CLINIC]: '#0891B2', // Cyan
+  [EIndustry.PHYSIOTHERAPY_CHIROPRACTIC]: '#0284C7', // Blue
+  [EIndustry.OPTOMETRY_EYE_CLINIC]: '#1E40AF', // Dark Blue
+  [EIndustry.NUTRITIONIST_DIETITIAN]: '#16A34A', // Green
+  [EIndustry.COUNSELING_MENTAL_HEALTH_SERVICES]: '#7C3AED', // Violet
+  [EIndustry.TUTORING_TEST_PREP]: '#D97706', // Amber
+  [EIndustry.LANGUAGE_SCHOOL]: '#4F46E5', // Indigo
+  [EIndustry.DRIVING_SCHOOL]: '#1E3A8A', // Dark Blue
+  [EIndustry.MUSIC_DANCE_ART_LESSONS]: '#DB2777', // Pink
+  [EIndustry.VOCATIONAL_TRAINING]: '#047857', // Emerald
+  [EIndustry.ONLINE_COURSES_E_LEARNING]: '#0D9488', // Teal
+  [EIndustry.PLUMBING]: '#0369A1', // Sky Blue
+  [EIndustry.ELECTRICAL_SERVICES]: '#B45309', // Amber
+  [EIndustry.LANDSCAPING_GARDENING]: '#15803D', // Green
+  [EIndustry.CONSTRUCTION_RENOVATION]: '#EA580C', // Orange
+  [EIndustry.INTERIOR_DESIGN]: '#7E22CE', // Dark Purple
+  [EIndustry.HOME_INSPECTION]: '#475569', // Slate
+  [EIndustry.REAL_ESTATE_AGENCY]: '#1D4ED8', // Blue
+  [EIndustry.PROPERTY_MANAGEMENT]: '#4338CA', // Indigo
+  [EIndustry.IT_SUPPORT_COMPUTER_REPAIR]: '#0C4A6E', // Sky Blue
+  [EIndustry.WEB_DEVELOPMENT_DESIGN]: '#6D28D9', // Purple
+  [EIndustry.MARKETING_ADVERTISING_AGENCY]: '#BE185D', // Pink
+  [EIndustry.ACCOUNTING_BOOKKEEPING]: '#065F46', // Emerald
+};

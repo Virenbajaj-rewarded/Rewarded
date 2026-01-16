@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { confirmCodeValidationSchema } from './ConfirmEmail.validation';
 import { useFormik } from 'formik';
-import { useNavigation } from '@react-navigation/native';
 import { useEmailConfirmation } from '@/services/email/useEmailConfirmation';
+import { resetToChooseRole } from '@/navigation/navigationRef';
 
 export const useConfirmEmail = () => {
-  const navigation = useNavigation();
   const {
     sendEmailVerificationCode,
     resendEmailVerificationCode,
@@ -67,7 +66,7 @@ export const useConfirmEmail = () => {
   });
 
   const handleChangeEmail = () => {
-    navigation.goBack();
+    resetToChooseRole();
   };
 
   return {

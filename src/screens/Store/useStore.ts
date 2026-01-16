@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { Linking } from 'react-native';
 import { useMyStores } from '@/services/stores/useStores';
 import { useNavigation } from '@react-navigation/native';
 import { Paths } from '@/navigation/paths';
+import { useFocusEffect } from '@react-navigation/native';
 
 export const useStore = ({ businessCode }: { businessCode: string }) => {
   const navigation = useNavigation();
@@ -23,7 +24,14 @@ export const useStore = ({ businessCode }: { businessCode: string }) => {
     data: store,
     isLoading: isFetchStoreLoading,
     isError: isFetchStoreError,
+    refetch: refetchStore,
   } = useFetchStoreQuery(businessCode);
+
+  useFocusEffect(
+    useCallback(() => {
+      refetchStore();
+    }, [refetchStore])
+  );
 
   const handleOpenEmail = async () => {
     if (!store?.businessEmail) return;
@@ -64,6 +72,7 @@ export const useStore = ({ businessCode }: { businessCode: string }) => {
   const handlePay = () => {
     navigation.navigate(Paths.TOP_UP_STORE, {
       userId: store?.userId || '',
+      storeBusinessCode: store?.businessCode || '',
       storeName: store?.businessName || '',
     });
   };

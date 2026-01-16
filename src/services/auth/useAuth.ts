@@ -1,6 +1,5 @@
 import { InvalidateOptions, useQueryClient, useMutation } from '@tanstack/react-query';
 
-import { UserQueryKey } from '@/services/user/useUser';
 import { AuthServices } from './authService';
 import { useUser } from '@/services/user/useUser';
 import { IUserSignupFormValues } from '@/screens/Auth/signup/user/SignupUser.types';
@@ -79,8 +78,7 @@ export const useAuth = () => {
     onSuccess: () => {
       clearAuthState();
       setUserQueryData(null);
-      client.removeQueries({ queryKey: [UserQueryKey.fetchUserProfile] });
-      client.removeQueries({ queryKey: [UserQueryKey.fetchBalance] });
+      client.clear();
     },
   });
 

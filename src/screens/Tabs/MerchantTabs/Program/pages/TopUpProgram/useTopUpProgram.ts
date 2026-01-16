@@ -19,7 +19,7 @@ export const useTopUpProgram = ({ navigation, route }: RootScreenProps<Paths.TOP
 
   const formik = useFormik({
     initialValues: {
-      amount: '0',
+      amount: '',
     },
     validationSchema: topUpProgramValidationSchema,
     onSubmit: handleTopUpProgram,

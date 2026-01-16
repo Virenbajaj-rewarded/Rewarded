@@ -27,7 +27,7 @@ const useFetchProgramsQuery = (status: EProgramStatus) =>
       return hasMore ? page + 1 : undefined;
     },
     initialPageParam: 1,
-    staleTime: 180000,
+    staleTime: 3000,
   });
 
 export const useProgram = () => {
@@ -56,7 +56,7 @@ export const useProgram = () => {
     useQuery({
       queryKey: [ProgramQueryKey.fetchProgram, id],
       queryFn: () => ProgramServices.fetchProgram(id),
-      staleTime: 180000,
+      staleTime: 3000,
     });
 
   const editProgramMutation = useMutation({

@@ -1,6 +1,10 @@
 import { instance } from '@/services/instance';
 
-import { IGetUserResponse, IGetTransactionHistoryResponse } from './user.types';
+import {
+  IGetUserResponse,
+  IGetTransactionHistoryResponse,
+  IGetBalanceResponse,
+} from './user.types';
 
 export const UserServices = {
   fetchProfile: async () => {
@@ -13,8 +17,13 @@ export const UserServices = {
     }
   },
   fetchBalance: async () => {
-    const response = await instance.get<number>(`users/me/balance`).json();
-    return response;
+    try {
+      const response = await instance.get<IGetBalanceResponse>(`users/me/balance`).json();
+      return response;
+    } catch (error) {
+      console.error('error', error);
+      throw error;
+    }
   },
   fetchUserById: async (id: string) => {
     const response = await instance.get<IGetUserResponse>(`users/${id}`).json();

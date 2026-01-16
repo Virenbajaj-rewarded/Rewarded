@@ -10,11 +10,27 @@ export const merchantSignupSchema = Yup.object().shape({
     .required('Phone number is required'),
   location: Yup.object()
     .shape({
-      address: Yup.string().min(2, 'At least 2 characters'),
-      latitude: Yup.number().min(0, 'Latitude is required'),
-      longitude: Yup.number().min(0, 'Longitude is required'),
+      address: Yup.string().min(2, 'At least 2 characters').required('Address is required'),
+      latitude: Yup.number()
+        .required('Latitude is required')
+        .test('not-zero', 'Latitude is required', function (value) {
+          const { address } = this.parent;
+          if (address && address.length >= 2) {
+            return value !== 0;
+          }
+          return true;
+        }),
+      longitude: Yup.number()
+        .required('Longitude is required')
+        .test('not-zero', 'Longitude is required', function (value) {
+          const { address } = this.parent;
+          if (address && address.length >= 2) {
+            return value !== 0;
+          }
+          return true;
+        }),
     })
-    .optional(),
+    .required('Address is required'),
   industry: Yup.string()
     .oneOf(Object.values(EIndustry), 'Industry is required')
     .required('Industry is required'),
