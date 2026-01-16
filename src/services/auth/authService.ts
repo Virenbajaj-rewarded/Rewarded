@@ -31,15 +31,14 @@ export const healthCheck = async () => {
 export const loginUser = async (
   email: string,
   password: string
-): Promise<boolean> => {
+): Promise<{ email: string }> => {
   try {
-    await signInWithEmailAndPassword(auth, email, password);
-    localStorage.setItem('isAuthenticated', 'true');
-    return true;
+    const response = await signInWithEmailAndPassword(auth, email, password);
+    return response.user;
   } catch (e) {
     const errorMessage = getFirebaseErrorMessage(e);
     toast.error(errorMessage);
-    return false;
+    throw e;
   }
 };
 

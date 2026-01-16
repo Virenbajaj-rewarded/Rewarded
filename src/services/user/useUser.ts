@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 
 import { UserServices } from './userService';
-import { IGetUserResponse } from './user.types';
+import { IGetBalanceResponse, IGetUserResponse } from './user.types';
 
 import { getIsAuthenticated } from '../auth';
 import { toast } from 'sonner';
@@ -37,13 +37,13 @@ export const useFetchCustomerById = (id?: string) =>
   });
 
 export const useFetchBalanceQuery = () =>
-  useQuery({
+  useQuery<IGetBalanceResponse>({
     queryFn: () => UserServices.fetchBalance(),
     queryKey: [UserQueryKey.fetchBalance],
     staleTime: 300000,
     refetchOnWindowFocus: 'always',
     refetchOnReconnect: 'always',
-    placeholderData: 0,
+    placeholderData: { points: 0, budgetPoints: 0 },
   });
 
 export const useFetchTransactionHistoryQuery = () =>

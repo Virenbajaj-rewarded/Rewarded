@@ -1,4 +1,5 @@
 import { ERole } from '@/enums';
+import { ITransaction } from '@/interfaces';
 
 export const ACCESSIBLE_QR_TYPES = [
   'customer_profile',
@@ -15,3 +16,7 @@ export type QR_CODE = {
   value: string;
   role: ERole;
 };
+
+export type TransactionListItem =
+  | { type: 'date'; date: string; formattedDate: string }
+  | { type: 'transaction'; transaction: ITransaction };

@@ -4,6 +4,7 @@ import {
   IGetMerchantResponse,
   IUpdateMerchantPayload,
   ICustomersResponse,
+  IGetMerchantTransactionHistoryResponse,
 } from './merchant.types';
 import { IStore } from '@/interfaces';
 
@@ -24,6 +25,25 @@ export const MerchantServices = {
     return response.data;
   },
 
+  fetchCustomerStats: async () => {
+    const response =
+      await api.get<ICustomerStatsResponse>('merchants/me/stats');
+    return response.data;
+  },
+
+  fetchCustomers: async ({ pageParam = 1 }: { pageParam?: number }) => {
+    const response = await api.get<ICustomersResponse>(
+      `/merchants/me/customers`,
+      {
+        params: {
+          page: pageParam,
+          limit: 12,
+        },
+      }
+    );
+    return response.data;
+  },
+
   uploadMerchantLogo: async (
     logoUri: string,
     fileName: string,
@@ -39,6 +59,23 @@ export const MerchantServices = {
     const response = await api.post(`/merchants/upload-logo`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
+    return response.data;
+  },
+
+  fetchMerchantTransactionHistory: async ({
+    pageParam = 1,
+  }: {
+    pageParam?: number;
+  }) => {
+    const response = await api.get<IGetMerchantTransactionHistoryResponse>(
+      `merchants/me/transactions`,
+      {
+        params: {
+          page: pageParam,
+          limit: 12,
+        },
+      }
+    );
     return response.data;
   },
 };

@@ -35,7 +35,7 @@ type DraftProgramItemProps = {
 
 type StoppedProgramItemProps = {
   program: IProgram & { status: EProgramStatus.STOPPED };
-  handleRenewProgram: (id: string) => void;
+  handleRenewProgram: (program: IProgram) => void;
   renewProgramLoading: boolean;
   handleWithdrawProgram: (id: string) => void;
   withdrawProgramLoading: boolean;
@@ -183,7 +183,7 @@ export const ProgramItem = ({ program, ...props }: ProgramItemProps) => {
               </Button>
               <Button
                 variant="default"
-                onClick={() => handleRenewProgram(id)}
+                onClick={() => handleRenewProgram(program)}
                 disabled={renewProgramLoading}
                 className="w-full md:w-1/2 text-white bg-[#3C83F6]"
               >

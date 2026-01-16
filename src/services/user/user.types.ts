@@ -1,5 +1,5 @@
-import { ITransaction } from '@/interfaces';
-import { ERole } from '@/enums';
+import { ITransaction, IExpense } from '@/interfaces';
+import { EIndustry, ERole } from '@/enums';
 
 export interface IGetUserResponse {
   id: string;
@@ -17,4 +17,14 @@ export interface IGetTransactionHistoryResponse {
   page: number;
   limit: number;
   total: number;
+}
+
+export interface IGetBalanceResponse {
+  points: number;
+  budgetPoints?: number;
+}
+
+export interface ISpendingByIndustry {
+  industry: EIndustry;
+  amount: number;
 }

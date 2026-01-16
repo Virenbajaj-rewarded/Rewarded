@@ -16,10 +16,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useMyStores } from './useMyStores';
-import { EIndustry, EIndustryDisplayNames } from '@/enums';
+import { EIndustry, EIndustryDisplayNames, ERole } from '@/enums';
 import { Skeleton } from '@/components/ui/skeleton';
 import HeartFilledIcon from '@/assets/heart-filled.svg?react';
 import { formatStrategyLabel, formatDistance } from '@/utils';
+import { QRModal } from '@/pages/store-profile/QRModal';
+import QrCodeIcon from '@/assets/qr.svg?react';
 
 const MyStores = () => {
   const {
@@ -38,6 +40,9 @@ const MyStores = () => {
     leaveProgram,
     unlikeStoreLoading,
     handleStoreClick,
+    profileId,
+    isQRModalOpen,
+    setIsQRModalOpen,
   } = useMyStores();
 
   if (isError) {
@@ -52,8 +57,15 @@ const MyStores = () => {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex items-center justify-between">
         <h1 className="text-[38px] font-bold text-foreground">My Stores</h1>
+        <Button
+          onClick={() => setIsQRModalOpen(true)}
+          className="bg-[#3C83F6] hover:bg-[#3C83F6]/90"
+        >
+          <QrCodeIcon className="h-4 w-4  text-[#3C83F6]" />
+          My QR
+        </Button>
       </div>
 
       <div className="flex items-center gap-4">
@@ -173,6 +185,17 @@ const MyStores = () => {
           No stores found.
         </div>
       )}
+
+      <QRModal
+        open={isQRModalOpen}
+        onOpenChange={setIsQRModalOpen}
+        value={{
+          value: profileId,
+          type: 'customer_profile',
+          role: ERole.MERCHANT,
+        }}
+        showText={false}
+      />
 
       <Dialog
         open={isLeaveProgramModalOpen}

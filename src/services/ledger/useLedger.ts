@@ -19,6 +19,12 @@ export const useLedger = () => {
       queryClient.invalidateQueries({
         queryKey: [UserQueryKey.fetchBalance],
       });
+      queryClient.invalidateQueries({
+        queryKey: [UserQueryKey.fetchExpenses],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [UserQueryKey.fetchExpensesStats],
+      });
     },
   });
 

@@ -1,5 +1,9 @@
 import { api } from '@/lib/api';
-import { IGetTransactionHistoryResponse, IGetUserResponse } from './user.types';
+import {
+  IGetBalanceResponse,
+  IGetTransactionHistoryResponse,
+  IGetUserResponse,
+} from './user.types';
 
 export const UserServices = {
   fetchProfile: async () => {
@@ -7,7 +11,7 @@ export const UserServices = {
     return response.data;
   },
   fetchBalance: async () => {
-    const response = await api.get<number>(`/users/me/balance`);
+    const response = await api.get<IGetBalanceResponse>(`/users/me/balance`);
     return response.data;
   },
 

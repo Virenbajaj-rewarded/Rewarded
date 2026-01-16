@@ -31,6 +31,9 @@ api.interceptors.request.use(async config => {
   if (isAuthenticated && auth.currentUser) {
     const token = await auth.currentUser.getIdToken();
     config.headers.Authorization = `Bearer ${token}`;
+  } else {
+    localStorage.setItem('isAuthenticated', 'false');
+    localStorage.removeItem('userRole');
   }
 
   return config;
