@@ -1,16 +1,24 @@
 import { useNavigation } from '@react-navigation/native';
 import { Linking } from 'react-native';
 import { Paths } from '@/navigation/paths';
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback } from 'react';
 import { useMerchant } from '@/services/merchant/useMerchant';
 
 export const useBusiness = () => {
   const navigation = useNavigation();
   const { useFetchMerchantProfileQuery } = useMerchant();
-  const { data: merchant, isLoading, isError } = useFetchMerchantProfileQuery();
+  const { data: merchant, isLoading, isError, refetch } = useFetchMerchantProfileQuery();
 
   const navigateToEditBusiness = () => {
     navigation.navigate(Paths.EDIT_BUSINESS);
   };
+
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
 
   const handleOpenEmail = async () => {
     if (!merchant?.businessEmail) return;

@@ -2,14 +2,14 @@ import { ActivityIndicator, View, RefreshControl } from 'react-native';
 import { FlashList, ListRenderItemInfo } from '@shopify/flash-list';
 import { UserTabCombinedScreenProps } from '@/navigation/types.ts';
 import { UserTabPaths } from '@/navigation/paths.ts';
-import { QrCodeSvg } from 'react-native-qr-svg';
-import { QR_CODE } from '@/types';
+
 import IconByVariant from '@/components/atoms/IconByVariant';
-import { Typography } from '@/components';
+import { PrimaryButton, Typography } from '@/components';
 import { styles } from './Wallet.styles';
-import { ERole } from '@/enums';
-import { useWallet, TransactionListItem } from './useWallet';
+import { useWallet } from './useWallet';
+import { TransactionListItem } from '@/types';
 import { useMemo } from 'react';
+import { formatCurrency, getTransactionDescription } from '@/utils';
 
 export default function Wallet({}: UserTabCombinedScreenProps<UserTabPaths.WALLET>) {
   const {
@@ -17,14 +17,12 @@ export default function Wallet({}: UserTabCombinedScreenProps<UserTabPaths.WALLE
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-    refetch,
     isRefetching: isRefetchingTransactions,
     isTransactionIncoming,
     isBalanceRefetching,
-    isBalanceLoading,
-    getTransactionDescription,
-    user,
     balance,
+    onRefresh,
+    isManualRefresh,
   } = useWallet();
 
   const renderItem = ({ item }: ListRenderItemInfo<TransactionListItem>) => {
@@ -39,11 +37,11 @@ export default function Wallet({}: UserTabCombinedScreenProps<UserTabPaths.WALLE
     }
 
     const transaction = item.transaction;
+
     if (!transaction) return null;
 
     const isIncoming = isTransactionIncoming(transaction);
     const amount = Math.abs(transaction.points);
-    const formattedAmount = `${amount.toFixed(2)} CAD`;
 
     return (
       <View style={styles.transactionItem}>
@@ -70,7 +68,7 @@ export default function Wallet({}: UserTabCombinedScreenProps<UserTabPaths.WALLE
           color={'#FFFFFF'}
           style={styles.transactionAmount}
         >
-          {isIncoming ? formattedAmount : `-${formattedAmount}`}
+          {isIncoming ? formatCurrency(amount) : `-${formatCurrency(amount)}`}
         </Typography>
       </View>
     );
@@ -86,61 +84,17 @@ export default function Wallet({}: UserTabCombinedScreenProps<UserTabPaths.WALLE
   const ListHeaderComponent = useMemo(
     () => (
       <>
-        <Typography fontVariant="bold" fontSize={24} color="#FFFFFF">
-          Wallet Overview
-        </Typography>
-        <View style={styles.earnedPointsContainer}>
-          <Typography fontVariant="regular" fontSize={24} color="#FFFFFF">
-            Earned Points
+        <View style={styles.cadPointsContainer}>
+          <Typography fontVariant="regular" fontSize={14} color="#8C8C8C">
+            Available CAD Points
           </Typography>
-          {isBalanceLoading || isBalanceRefetching ? (
-            <ActivityIndicator size="small" color="#3c83f6" />
-          ) : (
-            <View style={styles.balanceContainer}>
-              <Typography fontVariant="bold" fontSize={16} color="#FFFFFF">
-                {balance || 0}
-              </Typography>
-              <IconByVariant path="coins" width={16} height={16} />
-            </View>
-          )}
-        </View>
 
-        <View style={styles.purchasedPointsContainer}>
-          <Typography fontVariant="regular" fontSize={24} color="#FFFFFF">
-            Purchased Points
+          <Typography fontVariant="bold" fontSize={30} color="#FFFFFF">
+            {balance?.points || 0}
           </Typography>
-          {isBalanceLoading || isBalanceRefetching ? (
-            <ActivityIndicator size="small" color="#3c83f6" />
-          ) : (
-            <View style={styles.balanceContainer}>
-              <Typography fontVariant="bold" fontSize={16} color="#FFFFFF">
-                {balance || 0}
-              </Typography>
-              <IconByVariant path="coins" width={16} height={16} />
-            </View>
-          )}
-        </View>
 
-        <Typography
-          fontVariant="regular"
-          fontSize={24}
-          color="#FFFFFF"
-          textAlign="center"
-          style={styles.qrCodeTitle}
-        >
-          My Profile QR Code
-        </Typography>
-        <QrCodeSvg
-          value={JSON.stringify({
-            value: user?.id || '',
-            type: 'customer_profile',
-            role: ERole.MERCHANT,
-          } satisfies QR_CODE)}
-          frameSize={200}
-          backgroundColor={'transparent'}
-          dotColor={'#ffffff'}
-          style={styles.qrCode}
-        />
+          <PrimaryButton label="Top Up" onPress={() => {}} />
+        </View>
 
         <View style={styles.transactionHistoryContainer}>
           <Typography fontVariant="bold" fontSize={20} color="#FFFFFF">
@@ -149,7 +103,7 @@ export default function Wallet({}: UserTabCombinedScreenProps<UserTabPaths.WALLE
         </View>
       </>
     ),
-    [balance, isBalanceLoading, isBalanceRefetching, user?.id]
+    [balance]
   );
 
   const ListEmptyComponent = useMemo(
@@ -192,8 +146,8 @@ export default function Wallet({}: UserTabCombinedScreenProps<UserTabPaths.WALLE
       onEndReachedThreshold={0.3}
       refreshControl={
         <RefreshControl
-          refreshing={isRefetchingTransactions || false}
-          onRefresh={refetch}
+          refreshing={isManualRefresh && (isRefetchingTransactions || isBalanceRefetching)}
+          onRefresh={onRefresh}
           colors={['#3c83f6']}
           tintColor={'#3c83f6'}
         />

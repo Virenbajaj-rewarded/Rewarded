@@ -8,42 +8,18 @@ export const styles = StyleSheet.create({
   scrollContent: {
     padding: 16,
   },
-  earnedPointsContainer: {
-    flexDirection: 'row',
-    borderRadius: 8,
-    alignItems: 'center',
+  cadPointsContainer: {
+    borderRadius: 16,
     justifyContent: 'space-between',
     width: '100%',
     padding: 16,
-    backgroundColor: 'rgba(60,131,246,0.3)',
+    backgroundColor: '#141414',
     marginTop: 16,
-  },
-  balanceContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  purchasedPointsContainer: {
-    flexDirection: 'row',
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    width: '100%',
-    padding: 16,
-    backgroundColor: 'rgba(60,131,246,0.3)',
-    marginTop: 16,
-  },
-  qrCodeTitle: {
-    marginTop: 24,
-  },
-  qrCode: {
-    marginHorizontal: 'auto',
-    marginTop: 16,
+    gap: 20,
   },
   transactionHistoryContainer: {
     marginTop: 24,
   },
-
   dateHeader: {
     paddingVertical: 12,
   },

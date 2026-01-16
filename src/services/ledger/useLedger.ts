@@ -105,7 +105,9 @@ export const useLedger = () => {
     useQuery({
       queryKey: ['getPointsByAmount', amount, userId],
       queryFn: () => (amount > 0 ? getPointsByAmount(amount, userId) : null),
-      staleTime: 30000,
+      staleTime: 0,
+      gcTime: 0,
+      placeholderData: undefined,
     });
 
   return {

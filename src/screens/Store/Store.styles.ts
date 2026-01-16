@@ -137,4 +137,13 @@ export const styles = StyleSheet.create({
   leaveProgramButtonText: {
     color: '#FF4D4F',
   },
+  photoPlaceholder: {
+    width: 80,
+    height: 80,
+    borderRadius: 12,
+    backgroundColor: '#3C83F6',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
 });

@@ -5,6 +5,7 @@ import { IProgram } from './IProgram';
 import { IStore, IActiveRewardProgram } from './IStore';
 import { ITransaction } from './ITransaction';
 import { ICustomer } from './ICustomer';
+import { IExpense } from './IExpense';
 
 export type {
   ILocation,
@@ -15,4 +16,5 @@ export type {
   ITransaction,
   IActiveRewardProgram,
   ICustomer,
+  IExpense,
 };

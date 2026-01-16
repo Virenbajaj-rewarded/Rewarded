@@ -1,5 +1,5 @@
 import { ERole } from './ERole';
-import { EIndustry, EIndustryDisplayNames } from './EIndustry';
+import { EIndustry, EIndustryDisplayNames, EIndustryColors } from './EIndustry';
 import { EProgramStrategy, EProgramStrategyDisplayNames } from './EProgramStrategy';
 import { EOfferType, EOfferTypeDisplayNames } from './EOfferType';
 import { EProgramStatus, EProgramStatusDisplayNames } from './EProgramStatus';
@@ -10,6 +10,7 @@ export {
   ERole,
   EIndustry,
   EIndustryDisplayNames,
+  EIndustryColors,
   EProgramStrategy,
   EProgramStrategyDisplayNames,
   EOfferType,

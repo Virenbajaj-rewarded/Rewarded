@@ -1,4 +1,4 @@
-import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useCallback } from 'react';
 
@@ -15,8 +15,6 @@ const StoreList = ({
   fetchNextPage,
   hasNextPage,
   isFetchingNextPage,
-  refetch,
-  isRefetching,
   renderItem,
   listHeaderComponent,
 }: StoreListProps) => {

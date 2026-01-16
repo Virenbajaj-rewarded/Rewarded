@@ -1,11 +1,11 @@
 import { memo } from 'react';
 import { IStoreListItem } from '@/services/stores/stores.types';
-import { Image, TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity, View } from 'react-native';
 import { styles } from './StoreListItem.styles';
 import IconByVariant from '@/components/atoms/IconByVariant';
 import { useNavigation } from '@react-navigation/native';
 import { Paths } from '@/navigation/paths.ts';
-import { Typography } from '@/components';
+import { Typography, FastImage } from '@/components';
 import { EIndustryDisplayNames } from '@/enums';
 import { formatStrategyLabel } from '@/utils';
 
@@ -39,15 +39,12 @@ const StoreListItem = ({ store, handleUnlikeStore, handleLikeStore }: StoreListI
 
   return (
     <TouchableOpacity style={styles.container} onPress={handleStorePress}>
-      {logoUrl ? (
-        <Image source={{ uri: logoUrl }} style={styles.photoImage} />
-      ) : (
-        <View style={styles.photoPlaceholder}>
-          <Typography fontVariant="bold" fontSize={24} color="#FFFFFF">
-            Logo
-          </Typography>
-        </View>
-      )}
+      <FastImage
+        uri={logoUrl}
+        style={styles.photoImage}
+        placeholderStyle={styles.photoPlaceholder}
+        placeholderText="Logo"
+      />
 
       <View style={styles.infoList}>
         <View style={styles.header}>

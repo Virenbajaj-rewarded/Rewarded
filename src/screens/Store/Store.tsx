@@ -1,7 +1,7 @@
 import { Paths } from '@/navigation/paths.ts';
-import { Image, TouchableOpacity, View, ActivityIndicator, ScrollView } from 'react-native';
+import { TouchableOpacity, View, ActivityIndicator, ScrollView } from 'react-native';
 import type { RootScreenProps } from '@/navigation/types.ts';
-import { Typography, Modal, PrimaryButton } from '@/components';
+import { Typography, Modal, PrimaryButton, FastImage } from '@/components';
 import IconByVariant from '@/components/atoms/IconByVariant';
 import ProgressBar from '@/components/ProgressBar';
 import { QrCodeSvg } from 'react-native-qr-svg';
@@ -9,7 +9,7 @@ import { QR_CODE } from '@/types';
 import { useStore } from './useStore';
 import { styles } from './Store.styles';
 import SafeScreen from '@/components/templates/SafeScreen';
-import { EIndustryDisplayNames, EProgramStrategy, ERole, EOfferType } from '@/enums';
+import { EIndustryDisplayNames, EProgramStrategy, ERole } from '@/enums';
 import { formatStrategyLabel } from '@/utils';
 
 export default function Store({ route }: RootScreenProps<Paths.STORE>) {
@@ -62,40 +62,15 @@ export default function Store({ route }: RootScreenProps<Paths.STORE>) {
     rewardPoints,
     description,
     spent,
+    spentProgress,
     businessEmail,
     businessPhoneNumber,
     activeRewardProgram,
     location,
   } = store;
 
-  const getRewardProgramText = () => {
-    if (!activeRewardProgram) return 'No specific reward program';
-    if (
-      activeRewardProgram?.strategy === EProgramStrategy.PERCENT_BACK &&
-      activeRewardProgram?.offerType === EOfferType.POINTS_CASHBACK
-    ) {
-      return `${activeRewardProgram?.percentBack} Points Instant Cashback`;
-    } else if (
-      activeRewardProgram?.strategy === EProgramStrategy.PERCENT_BACK &&
-      activeRewardProgram?.offerType === EOfferType.FIXED_AMOUNT_POINTS
-    ) {
-      return `${activeRewardProgram?.percentBack} Points Instant Cashback`;
-    } else if (
-      activeRewardProgram?.strategy === EProgramStrategy.SPEND_TO_EARN &&
-      activeRewardProgram?.offerType === EOfferType.POINTS_CASHBACK
-    ) {
-      return `Spend ${activeRewardProgram?.spendThreshold} to receive ${activeRewardProgram?.rewardPercent}% Cashback`;
-    } else if (
-      activeRewardProgram?.strategy === EProgramStrategy.SPEND_TO_EARN &&
-      activeRewardProgram?.offerType === EOfferType.FIXED_AMOUNT_POINTS
-    ) {
-      return `Spend ${activeRewardProgram?.spendThreshold} to receive ${activeRewardProgram?.rewardPercent} Points`;
-    }
-    return 'No specific reward program';
-  };
-
   const spendToEarnProgressPercentage = activeRewardProgram?.spendThreshold
-    ? Math.round((spent / activeRewardProgram?.spendThreshold) * 100)
+    ? Math.round((spentProgress / activeRewardProgram?.spendThreshold) * 100)
     : 0;
 
   return (
@@ -103,15 +78,12 @@ export default function Store({ route }: RootScreenProps<Paths.STORE>) {
       <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
         <View style={styles.logoContainer}>
           <View style={styles.logoOuter}>
-            {logoUrl ? (
-              <Image source={{ uri: logoUrl }} style={styles.logoImage} />
-            ) : (
-              <View style={styles.logoPlaceholder}>
-                <Typography fontVariant="bold" fontSize={24} color="#fff">
-                  Logo
-                </Typography>
-              </View>
-            )}
+            <FastImage
+              uri={logoUrl}
+              style={styles.logoImage}
+              placeholderStyle={styles.photoPlaceholder}
+              placeholderText="Logo"
+            />
           </View>
         </View>
 
@@ -132,7 +104,7 @@ export default function Store({ route }: RootScreenProps<Paths.STORE>) {
             {businessName}
           </Typography>
           <Typography fontVariant="medium" fontSize={16} color="#3C83F6" textAlign="center">
-            {getRewardProgramText()}
+            {formatStrategyLabel(activeRewardProgram)}
           </Typography>
 
           <View style={styles.storeTypeAndDistanceContainer}>
@@ -196,7 +168,7 @@ export default function Store({ route }: RootScreenProps<Paths.STORE>) {
               cash back
             </Typography>
             <ProgressBar
-              current={spent}
+              current={spentProgress}
               max={activeRewardProgram.spendThreshold || 0}
               formatter={value => `CAD ${value.toLocaleString()}`}
             />

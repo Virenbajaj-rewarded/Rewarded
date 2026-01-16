@@ -32,6 +32,7 @@ export type RootStackParamList = {
   };
   [Paths.TOP_UP_STORE]: {
     userId: string;
+    storeBusinessCode: string;
     storeName: string;
   };
   [Paths.QR_SCANNER]: undefined;
@@ -81,6 +82,9 @@ export type RootStackParamList = {
     programId: string;
   };
   [Paths.TOP_UP_PROGRAM]: {
+    program: IProgram;
+  };
+  [Paths.RENEW_PROGRAM]: {
     program: IProgram;
   };
   [Paths.EDIT_BUSINESS]: undefined;

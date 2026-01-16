@@ -46,6 +46,17 @@ export default function AddressAutocomplete({
   const [searchText, setSearchText] = useState(value);
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
+  const [isUserTyping, setIsUserTyping] = useState(false);
+
+  // Sync searchText with value prop when it changes externally (e.g., from formik initial values)
+  useEffect(() => {
+    if (!isUserTyping && value !== searchText) {
+      setSearchText(value);
+      // Clear suggestions and loading when value is set externally
+      setSuggestions([]);
+      setLoading(false);
+    }
+  }, [value, isUserTyping, searchText]);
 
   const searchAddress = useCallback(async (query: string) => {
     if (!query || query.length < 1) {
@@ -68,18 +79,21 @@ export default function AddressAutocomplete({
   }, []);
 
   useEffect(() => {
-    // Only search if text is longer than 2 characters and not just whitespace
-    if (searchText.trim().length > 1) {
+    // Only search if user is actively typing and text is longer than 1 character
+    if (isUserTyping && searchText.trim().length > 1) {
       const timeoutId = setTimeout(() => {
         searchAddress(searchText);
       }, debounceMs);
 
       return () => clearTimeout(timeoutId);
     } else {
-      // Clear suggestions if text is too short
-      setSuggestions([]);
+      // Clear suggestions if text is too short or not from user input
+      if (!isUserTyping) {
+        setSuggestions([]);
+        setLoading(false);
+      }
     }
-  }, [searchText, searchAddress, debounceMs]);
+  }, [searchText, isUserTyping, searchAddress, debounceMs]);
 
   const handleSelectAddress = useCallback(
     (item: AddressSuggestion) => {
@@ -89,19 +103,25 @@ export default function AddressAutocomplete({
         lng: parseFloat(item.lon),
       };
 
+      setIsUserTyping(false);
       onAddressSelect(addressData);
       setSearchText(item.display_name);
+      setSuggestions([]);
+      setLoading(false);
     },
     [onAddressSelect]
   );
 
   const handleClearText = useCallback(() => {
+    setIsUserTyping(false);
     setSearchText('');
     setSuggestions([]);
+    setLoading(false);
     if (onClear) onClear();
   }, [onClear]);
 
   const handleChangeText = (text: string) => {
+    setIsUserTyping(true);
     setSearchText(text);
   };
 
@@ -140,7 +160,7 @@ export default function AddressAutocomplete({
         </View>
       )}
 
-      {searchText.length > 0 && !loading && !searchTextIsSuggestion && (
+      {isUserTyping && searchText.length > 0 && !loading && !searchTextIsSuggestion && (
         <View style={[styles.listView, listViewStyle]}>
           {suggestions.length > 0 ? (
             <ScrollView

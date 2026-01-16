@@ -8,7 +8,6 @@ interface OTPInputProps {
   onChange: (value: string) => void;
   onComplete?: (code: string) => void;
   error?: string;
-  touched?: boolean;
   maxLength?: number;
 }
 
@@ -17,11 +16,8 @@ export default function OTPInput({
   onChange,
   onComplete,
   error,
-  touched,
   maxLength = 6,
 }: OTPInputProps) {
-  const hasError = touched && error;
-
   return (
     <View style={styles.container}>
       <BaseOTPInput
@@ -37,7 +33,7 @@ export default function OTPInput({
                 style={[
                   styles.otpSlot,
                   slot.isActive && styles.activeOtpSlot,
-                  hasError && styles.errorOtpSlot,
+                  error && styles.errorOtpSlot,
                 ]}
               >
                 <Typography fontVariant="regular" fontSize={16} color="#FFFFFF">
@@ -48,7 +44,7 @@ export default function OTPInput({
           </View>
         )}
       />
-      {hasError && (
+      {error && (
         <Typography fontVariant="regular" fontSize={12} color="#FF6B6B" style={styles.errorText}>
           {error}
         </Typography>

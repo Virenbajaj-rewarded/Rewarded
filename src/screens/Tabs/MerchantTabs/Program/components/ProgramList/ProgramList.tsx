@@ -1,7 +1,7 @@
 import { useCallback, ReactNode } from 'react';
 import { View, ActivityIndicator, RefreshControl } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
-import { PrimaryButton, Typography } from '@/components';
+import { PrimaryButton, Typography, Modal } from '@/components';
 import { styles } from './ProgramList.styles';
 
 import { useNavigation } from '@react-navigation/native';
@@ -35,9 +35,13 @@ export default function ProgramList({ activeTab, onTabChange, headerComponent }:
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-    refetch,
     isRefetching,
     handleTopUpProgram,
+    onRefresh,
+    isManualRefresh,
+    showRenewProgramModal,
+    closeRenewProgramModal,
+    navigateToRenewProgram,
   } = usePrograms(activeTab);
 
   const handleCreateProgram = useCallback(() => {
@@ -125,15 +129,23 @@ export default function ProgramList({ activeTab, onTabChange, headerComponent }:
         onEndReachedThreshold={0.3}
         ListFooterComponent={isFetchingNextPage ? <ActivityIndicator color={'#3c83f6'} /> : null}
         refreshControl={
-          refetch ? (
-            <RefreshControl
-              refreshing={isRefetching || false}
-              onRefresh={refetch}
-              colors={['#3c83f6']}
-              tintColor={'#3c83f6'}
-            />
-          ) : undefined
+          <RefreshControl
+            refreshing={isManualRefresh && isRefetching}
+            onRefresh={onRefresh}
+            colors={['#3c83f6']}
+            tintColor={'#3c83f6'}
+          />
         }
+      />
+      <Modal
+        visible={showRenewProgramModal}
+        title="Renew Program?"
+        description="Are you sure you want to renew this program? The program will become active and visible in the Discovery page and My Stores."
+        submitButtonLabel="Renew Program"
+        cancelButtonLabel="Cancel"
+        onSubmit={navigateToRenewProgram}
+        onCancel={closeRenewProgramModal}
+        onClose={closeRenewProgramModal}
       />
     </View>
   );

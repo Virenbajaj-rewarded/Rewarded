@@ -3,7 +3,7 @@ import { View, ScrollView, ActivityIndicator } from 'react-native';
 import { RootScreenProps } from '@/navigation/types';
 import { Paths } from '@/navigation/paths';
 import { EProgramStatus, EProgramStrategy, EProgramStrategyDisplayNames } from '@/enums';
-import { PrimaryButton, Tag, Typography } from '@/components';
+import { PrimaryButton, Tag, Typography, Modal } from '@/components';
 import { capitalize } from '@/utils/helpers';
 import SafeScreen from '@/components/templates/SafeScreen';
 import { getProgramStatusTextColor, getProgramStatusBackgroundColor } from '../../utils';
@@ -37,6 +37,9 @@ export default function ProgramDetails({
     program,
     handleTopUpProgram,
     isLoadingProgram,
+    showRenewProgramModal,
+    closeRenewProgramModal,
+    navigateToRenewProgram,
   } = useProgramDetails(programId);
 
   const { name, status, strategy, stopDistributionPoints, maxDailyBudget, budget, spentAmount } =
@@ -106,7 +109,7 @@ export default function ProgramDetails({
             <PrimaryButton
               label={renewProgramLoading ? 'Renewing...' : 'Renew'}
               icon={{ name: 'renew', color: '#3C83F6' }}
-              onPress={() => handleRenewProgram(program.id)}
+              onPress={() => handleRenewProgram(program)}
               disabled={renewProgramLoading}
               style={styles.topUpButtonStyle}
               textStyle={styles.topUpButtonTextStyle}
@@ -233,6 +236,16 @@ export default function ProgramDetails({
           isLoading={stopProgramLoading}
         />
       )}
+      <Modal
+        visible={showRenewProgramModal}
+        title="Renew Program?"
+        description="Are you sure you want to renew this program? The program will become active and visible in the Discovery page and My Stores."
+        submitButtonLabel="Renew Program"
+        cancelButtonLabel="Cancel"
+        onSubmit={navigateToRenewProgram}
+        onCancel={closeRenewProgramModal}
+        onClose={closeRenewProgramModal}
+      />
     </SafeScreen>
   );
 }

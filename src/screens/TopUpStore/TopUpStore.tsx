@@ -67,7 +67,7 @@ export default function TopUpStore({ route, navigation }: RootScreenProps<Paths.
               <View style={styles.programBalanceContainer}>
                 <IconByVariant path="wallet" width={12} height={12} color="#639CF8" />
                 <Typography fontVariant="regular" fontSize={14} color="#639CF8">
-                  {formatCurrency(balance || 0)}
+                  {formatCurrency(balance?.points || 0)}
                 </Typography>
               </View>
 

@@ -2,8 +2,8 @@ import { View } from 'react-native';
 import { Modal, Typography } from '@/components';
 import IconByVariant from '@/components/atoms/IconByVariant';
 import { IProgram } from '@/interfaces';
-import { EProgramStrategy, EProgramStrategyDisplayNames } from '@/enums';
 import { styles } from './ActivateProgramModal.styles';
+import { formatStrategyLabel } from '@/utils/helpers';
 
 export interface ActivateProgramModalProps {
   visible: boolean;
@@ -20,13 +20,6 @@ export default function ActivateProgramModal({
   onSubmit,
   program,
 }: ActivateProgramModalProps) {
-  const getStrategyText = () => {
-    if (program.strategy === EProgramStrategy.PERCENT_BACK) {
-      return `${EProgramStrategyDisplayNames[program.strategy]} ${program.percentBack}%`;
-    }
-    return EProgramStrategyDisplayNames[program.strategy];
-  };
-
   return (
     <Modal
       visible={visible}
@@ -54,11 +47,10 @@ export default function ActivateProgramModal({
         <View style={styles.programDetailItem}>
           <IconByVariant path="fire" width={20} height={20} color="#FFFFFF" />
           <Typography fontVariant="regular" fontSize={16} color="#FFFFFF" style={styles.detailText}>
-            {getStrategyText()}
+            {formatStrategyLabel(program)}
           </Typography>
         </View>
       </View>
     </Modal>
   );
 }
-

@@ -1,11 +1,15 @@
 import { useProgram } from '@/services/program/useProgram';
-import { useMemo } from 'react';
+import { useMemo, useCallback, useState } from 'react';
 import { EProgramStatus, EProgramStatusDisplayNames } from '@/enums';
 import { IProgram } from '@/interfaces';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Paths } from '@/navigation/paths';
+import { getRemainingBudget } from '@/utils/helpers';
 
 export const usePrograms = (activeTabName: EProgramStatusDisplayNames) => {
+  const [isManualRefresh, setIsManualRefresh] = useState(false);
+  const [showRenewProgramModal, setShowRenewProgramModal] = useState(false);
+  const [programToRenew, setProgramToRenew] = useState<IProgram | null>(null);
   const navigation = useNavigation();
   const {
     stopProgram,
@@ -34,6 +38,21 @@ export const usePrograms = (activeTabName: EProgramStatusDisplayNames) => {
 
   const programs = useMemo(() => data?.pages.flatMap(page => page.items) ?? [], [data]);
 
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
+  const openRenewProgramModal = () => setShowRenewProgramModal(true);
+  const closeRenewProgramModal = () => setShowRenewProgramModal(false);
+
+  const onRefresh = useCallback(() => {
+    setIsManualRefresh(true);
+    Promise.all([refetch()]).finally(() => {
+      setIsManualRefresh(false);
+    });
+  }, [refetch]);
+
   const handleStopProgram = async (id: string) => {
     await stopProgram(id);
   };
@@ -46,8 +65,19 @@ export const usePrograms = (activeTabName: EProgramStatusDisplayNames) => {
     navigation.navigate(Paths.TOP_UP_PROGRAM, { program });
   };
 
-  const handleRenewProgram = async (id: string) => {
-    await renewProgram(id);
+  const handleRenewProgram = async (program: IProgram) => {
+    const isBudgetAvailable = getRemainingBudget(program) === program.budget;
+    if (isBudgetAvailable) {
+      await renewProgram(program.id);
+    } else {
+      setProgramToRenew(program);
+      openRenewProgramModal();
+    }
+  };
+
+  const navigateToRenewProgram = () => {
+    closeRenewProgramModal();
+    navigation.navigate(Paths.RENEW_PROGRAM, { program: programToRenew as IProgram });
   };
 
   const handleWithdrawProgram = async (id: string) => {
@@ -69,8 +99,12 @@ export const usePrograms = (activeTabName: EProgramStatusDisplayNames) => {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-    refetch,
     isRefetching,
     handleTopUpProgram,
+    onRefresh,
+    isManualRefresh,
+    showRenewProgramModal,
+    closeRenewProgramModal,
+    navigateToRenewProgram,
   };
 };

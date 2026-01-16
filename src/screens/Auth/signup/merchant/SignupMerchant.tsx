@@ -100,6 +100,7 @@ const SignupMerchant = ({}: RootScreenProps<Paths.SIGNUP_MERCHANT>) => {
 
       <AddressAutocomplete
         placeholder="Enter your address"
+        value={formik.values.location?.address || ''}
         onAddressSelect={address => {
           formik.setFieldValue('location.address', address.address);
           formik.setFieldValue('location.latitude', address.lat);

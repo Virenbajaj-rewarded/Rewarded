@@ -20,13 +20,10 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  availableUSDContainerWrapper: {
-    flexDirection: 'row',
-    gap: 16,
+
+  availableUSDContainer: {
     marginTop: 8,
     marginBottom: 24,
-  },
-  availableUSDContainer: {
     flex: 0.5,
     borderRadius: 16,
     padding: 16,

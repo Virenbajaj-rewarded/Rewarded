@@ -21,7 +21,7 @@ type ProgramItemProps = {
   stopProgramLoading?: boolean;
   handleActivateProgram?: (id: string) => void;
   activateProgramLoading?: boolean;
-  handleRenewProgram?: (id: string) => void;
+  handleRenewProgram?: (program: IProgram) => void;
   renewProgramLoading?: boolean;
   handleWithdrawProgram?: (id: string) => void;
   withdrawProgramLoading?: boolean;
@@ -98,7 +98,7 @@ export const ProgramItem = ({ program, ...props }: ProgramItemProps) => {
                 <PrimaryButton
                   label={props.renewProgramLoading ? 'Renewing...' : 'Renew'}
                   icon={{ name: 'renew', color: '#3C83F6' }}
-                  onPress={() => props.handleRenewProgram!(program.id)}
+                  onPress={() => props.handleRenewProgram!(program)}
                   style={styles.topUpButtonStyle}
                   textStyle={styles.topUpButtonTextStyle}
                 />
