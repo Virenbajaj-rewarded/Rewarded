@@ -3,6 +3,7 @@ import {
   useQuery,
   useQueryClient,
   useMutation,
+  useInfiniteQuery,
 } from '@tanstack/react-query';
 import { MerchantServices } from './merchantServices';
 import { IGetMerchantResponse, IUpdateMerchantPayload } from './merchant.types';
@@ -13,6 +14,9 @@ export const enum MerchantQueryKey {
   fetchMerchantProfile = 'fetchMerchantProfile',
   fetchMerchantBalance = 'fetchMerchantBalance',
   fetchMerchantByBusinessCode = 'fetchMerchantByBusinessCode',
+  fetchCustomerStats = 'fetchCustomerStats',
+  fetchCustomers = 'fetchCustomers',
+  fetchMerchantTransactionHistory = 'fetchMerchantTransactionHistory',
 }
 
 export const useFetchMerchantProfileQuery = () => {
@@ -20,7 +24,7 @@ export const useFetchMerchantProfileQuery = () => {
     queryFn: () => MerchantServices.fetchMerchantProfile(),
     queryKey: [MerchantQueryKey.fetchMerchantProfile],
     enabled: getIsAuthenticated(),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 180000,
     retry: false,
   });
 };
@@ -85,6 +89,43 @@ export const useUploadMerchantLogoMutation = () => {
   });
 };
 
+export const useFetchCustomerStatsQuery = () => {
+  return useQuery({
+    queryFn: () => MerchantServices.fetchCustomerStats(),
+    queryKey: [MerchantQueryKey.fetchCustomerStats],
+  });
+};
+
+export const useFetchCustomersQuery = () =>
+  useInfiniteQuery({
+    queryKey: [MerchantQueryKey.fetchCustomers],
+    queryFn: ({ pageParam = 1 }) =>
+      MerchantServices.fetchCustomers({ pageParam }),
+    getNextPageParam: lastPage => {
+      const { page, limit, total } = lastPage;
+      const hasMore = page < Math.ceil(total / limit);
+      return hasMore ? page + 1 : undefined;
+    },
+    initialPageParam: 1,
+    staleTime: 180000,
+  });
+
+export const useFetchMerchantTransactionHistoryQuery = () =>
+  useInfiniteQuery({
+    queryKey: [MerchantQueryKey.fetchMerchantTransactionHistory],
+    queryFn: ({ pageParam = 1 }) =>
+      MerchantServices.fetchMerchantTransactionHistory({ pageParam }),
+    getNextPageParam: lastPage => {
+      const { page, limit, total } = lastPage;
+      const hasMore = page < Math.ceil(total / limit);
+      return hasMore ? page + 1 : undefined;
+    },
+    initialPageParam: 1,
+    // TODO: Remove this after push notifications are implemented
+    refetchInterval: 5000,
+    staleTime: 180000,
+  });
+
 export const useMerchant = () => {
   const client = useQueryClient();
 
@@ -109,5 +150,7 @@ export const useMerchant = () => {
     setQueryData,
     useUpdateMerchantMutation,
     useUploadMerchantLogoMutation,
+    useFetchCustomerStatsQuery,
+    useFetchCustomersQuery,
   };
 };

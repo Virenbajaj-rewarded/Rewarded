@@ -18,7 +18,7 @@ export const useStoreProfile = () => {
     refetch: refetchStoreQuery,
   } = useFetchStoreQuery(businessCode || '');
 
-  const { data: balance = 0 } = useFetchBalanceQuery();
+  const { data: balance } = useFetchBalanceQuery();
 
   const { creditPoint, creditPointLoading } = useLedger();
   const [isPayModalOpen, setIsPayModalOpen] = useState(false);
@@ -37,13 +37,13 @@ export const useStoreProfile = () => {
   const handleGoBack = () => navigate(-1);
 
   const validationSchema = useMemo(
-    () => createCreditPointValidationSchema(balance),
-    [balance]
+    () => createCreditPointValidationSchema(balance.points),
+    [balance.points]
   );
 
   const formik = useFormik({
     initialValues: {
-      points: '0',
+      points: '',
     },
     validationSchema,
     enableReinitialize: true,

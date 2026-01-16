@@ -19,20 +19,13 @@ export const ProgramsStatistic = () => {
     {
       id: 'points-issued',
       label: 'Points Issued',
-      value: merchantBalance.toString() ?? '0',
+      value: merchantBalance?.budgetPoints?.toLocaleString() ?? '0',
       backgroundClass: 'bg-[#0B1A33] text-white',
     },
     {
       id: 'available-usd',
-      label: 'Available USD',
-      value: merchantBalance ? `${merchantBalance}` : '$0',
-      backgroundClass: 'bg-[#1F1F1F] text-white',
-      icon: <USDIcon className="h-5 w-5 text-white" aria-hidden="true" />,
-    },
-    {
-      id: 'available-usdc',
-      label: 'Available USDC',
-      value: merchantBalance ? `${merchantBalance}` : '$0',
+      label: 'Available Points',
+      value: merchantBalance ? `CAD ${merchantBalance.points}` : '0',
       backgroundClass: 'bg-[#1F1F1F] text-white',
       icon: <USDIcon className="h-5 w-5 text-white" aria-hidden="true" />,
     },
@@ -41,7 +34,7 @@ export const ProgramsStatistic = () => {
   return (
     <section
       aria-label="Program statistics overview"
-      className="grid grid-cols-1 gap-4 md:grid-cols-3"
+      className="grid grid-cols-1 gap-4 md:grid-cols-2"
     >
       {stats.map(({ id, label, value, backgroundClass, icon }) => (
         <Card

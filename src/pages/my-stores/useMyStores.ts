@@ -6,11 +6,15 @@ import { useState } from 'react';
 import { IStoreListItem } from '@/services/stores/stores.types';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/routes';
+import { useUser } from '@/services/user/useUser';
 
 export const useMyStores = () => {
   const navigate = useNavigate();
+  const { useFetchProfileQuery } = useUser();
+  const { data: profile } = useFetchProfileQuery();
   const { useFetchMyStoresQuery, unlikeStore, unlikeStoreLoading } =
     useStoresService();
+  const [isQRModalOpen, setIsQRModalOpen] = useState(false);
   const [isLeaveProgramModalOpen, setIsLeaveProgramModalOpen] = useState(false);
   const [selectedStore, setSelectedStore] = useState<IStoreListItem | null>(
     null
@@ -90,5 +94,8 @@ export const useMyStores = () => {
     selectedStore,
     unlikeStoreLoading,
     handleStoreClick,
+    profileId: profile?.id,
+    isQRModalOpen,
+    setIsQRModalOpen,
   };
 };

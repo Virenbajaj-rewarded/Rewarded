@@ -1,4 +1,6 @@
 export enum ETransactionType {
   EARNED = 'EARN',
   REDEEM = 'REDEEM',
+  PROGRAM_REPLENISHMENT = 'PROGRAM_REPLENISHMENT',
+  REFUND = 'REFUND',
 }

@@ -2,8 +2,13 @@ import { useProgram } from '@/services/program/useProgram';
 import { useMemo, useState } from 'react';
 import { EProgramStatus } from '@/enums';
 import { IProgram } from '@/interfaces';
+import { getRemainingBudget } from '@/utils';
+import { useFetchBalanceQuery } from '@/services/user/useUser';
 
 export const useStoppedPrograms = () => {
+  const [amount, setAmount] = useState<number | string>(0);
+  const [showRenewProgramModal, setShowRenewProgramModal] = useState(false);
+  const [programToRenew, setProgramToRenew] = useState<IProgram | null>(null);
   const {
     renewProgram,
     renewProgramLoading,
@@ -22,6 +27,8 @@ export const useStoppedPrograms = () => {
     isFetchingNextPage,
   } = useFetchProgramsQuery(EProgramStatus.STOPPED);
 
+  const { data: balance } = useFetchBalanceQuery();
+
   const [isTopUpModalOpen, setIsTopUpModalOpen] = useState(false);
   const [selectedProgram, setSelectedProgram] = useState<IProgram | null>(null);
 
@@ -30,8 +37,29 @@ export const useStoppedPrograms = () => {
     [data]
   );
 
-  const handleRenewProgram = async (id: string) => {
-    await renewProgram(id);
+  const handleAmountChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setAmount(event.target.value);
+  };
+
+  const handleRenewProgram = async (program: IProgram) => {
+    const isBudgetAvailable = getRemainingBudget(program) === program.budget;
+    if (isBudgetAvailable) {
+      await renewProgram(program.id);
+    } else {
+      setProgramToRenew(program);
+      setShowRenewProgramModal(true);
+      setAmount(Number(program.budget - getRemainingBudget(program)));
+    }
+  };
+
+  const topUpAndRenewProgram = async (program: IProgram) => {
+    await topUpProgram({ id: program.id, amount: Number(amount) })
+      .then(async () => {
+        await renewProgram(program.id);
+      })
+      .then(() => {
+        setShowRenewProgramModal(false);
+      });
   };
 
   const handleWithdrawProgram = async (id: string) => {
@@ -64,5 +92,13 @@ export const useStoppedPrograms = () => {
     selectedProgram,
     handleTopUp,
     topUpProgramLoading,
+    topUpAndRenewProgram,
+    showRenewProgramModal,
+    setShowRenewProgramModal,
+    programToRenew,
+    setProgramToRenew,
+    balance,
+    amount,
+    handleAmountChange,
   };
 };

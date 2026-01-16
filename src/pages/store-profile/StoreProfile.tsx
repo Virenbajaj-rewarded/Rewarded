@@ -89,14 +89,16 @@ export const StoreProfile = () => {
       ? {
           percentage: store.activeRewardProgram.spendThreshold
             ? Math.min(
-                (store.spent / store.activeRewardProgram.spendThreshold) * 100,
+                (store.spentProgress /
+                  store.activeRewardProgram.spendThreshold) *
+                  100,
                 100
               )
             : 0,
           remaining:
             store.activeRewardProgram.spendThreshold &&
-            store.spent < store.activeRewardProgram.spendThreshold
-              ? store.activeRewardProgram.spendThreshold - store.spent
+            store.spentProgress < store.activeRewardProgram.spendThreshold
+              ? store.activeRewardProgram.spendThreshold - store.spentProgress
               : 0,
           spendThreshold: store.activeRewardProgram.spendThreshold || 0,
         }
@@ -233,7 +235,7 @@ export const StoreProfile = () => {
                       className="mb-2 h-2"
                     />
                     <div className="flex items-center justify-between text-xs text-white">
-                      <span>CAD {store.spent.toLocaleString()}</span>
+                      <span>CAD {store.spentProgress.toLocaleString()}</span>
                       <span>
                         CAD{' '}
                         {spendToEarnProgress.spendThreshold.toLocaleString()}

@@ -1,5 +1,10 @@
 import { EIndustry, ERole } from '@/enums';
-import { ILocation, ICustomer, IActiveRewardProgram } from '@/interfaces';
+import {
+  ILocation,
+  ICustomer,
+  IActiveRewardProgram,
+  ITransaction,
+} from '@/interfaces';
 
 export interface IGetMerchantResponse {
   id: string;
@@ -35,4 +40,25 @@ export interface IUpdateMerchantPayload {
   description?: string;
   tgUsername?: string | null;
   whatsppUsername?: string | null;
+}
+
+export interface ICustomerStatsResponse {
+  totalCustomers: number;
+  newCustomersLastMonth: number;
+  totalPointsCredited: number;
+  totalPointsRedeemed: number;
+}
+
+export interface ICustomersResponse {
+  items: ICustomer[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface IGetMerchantTransactionHistoryResponse {
+  items: ITransaction[];
+  page: number;
+  limit: number;
+  total: number;
 }

@@ -25,6 +25,8 @@ import { UserServices } from '../user/userService';
 import { toast } from 'sonner';
 import { useUser } from '../user/useUser';
 import { ERole } from '@/enums';
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '@/routes';
 
 export const enum AuthQueryKey {
   login = 'login',
@@ -36,6 +38,7 @@ export const enum AuthQueryKey {
 export const useAuth = () => {
   const client = useQueryClient();
   const { useFetchProfileQuery, setQueryData: setUserQueryData } = useUser();
+  const navigate = useNavigate();
 
   const { refetch } = useFetchProfileQuery();
 
@@ -58,15 +61,29 @@ export const useAuth = () => {
       return await loginUser(email, password);
     },
     onSuccess: async data => {
+      const email = data.email || '';
       // Fetch profile immediately after login and cache the role
       try {
         const profile = await UserServices.fetchProfile();
         if (profile?.role) {
           localStorage.setItem('userRole', profile.role);
+          localStorage.setItem('isAuthenticated', 'true');
         }
         client.setQueryData([AuthQueryKey.login], data);
       } catch (error) {
         console.error('Failed to fetch profile after login:', error);
+        localStorage.setItem('isAuthenticated', 'false');
+
+        if (error?.status === 403 || error?.response?.status === 403) {
+          if (email) {
+            // Timeout is needed to override navigation to root route
+            setTimeout(() => {
+              navigate(ROUTES.CONFIRM_EMAIL, { state: { email } });
+            }, 0);
+            return;
+          }
+        }
+        throw error;
       }
     },
   });

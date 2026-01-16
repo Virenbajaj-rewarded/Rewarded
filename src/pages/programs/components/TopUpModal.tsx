@@ -48,7 +48,7 @@ export const TopUpModal = ({
 
   const formik = useFormik({
     initialValues: {
-      amount: '0',
+      amount: '',
     },
     validationSchema: topUpProgramValidationSchema,
     onSubmit: handleTopUpProgram,

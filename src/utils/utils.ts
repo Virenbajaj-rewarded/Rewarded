@@ -1,5 +1,6 @@
-import { EProgramStrategy, EOfferType } from '@/enums';
-import { IActiveRewardProgram, IProgram } from '@/interfaces';
+import { EProgramStrategy, EOfferType, ETransactionType } from '@/enums';
+import { IActiveRewardProgram, IProgram, ITransaction } from '@/interfaces';
+import { format, isToday, isYesterday, parseISO } from 'date-fns';
 
 export const formatStrategyLabel = (
   program: IActiveRewardProgram | null
@@ -37,4 +38,44 @@ export const getRemainingBudget = (program: IProgram) => {
     case EProgramStrategy.SPEND_TO_EARN:
       return fundedAmount - (spentAmount + stopDistributionPoints);
   }
+};
+
+export const getGroupedTransactions = (data: ITransaction[]) => {
+  // Group transactions by date
+  const grouped = new Map<string, ITransaction[]>();
+
+  data.forEach(transaction => {
+    const date = parseISO(transaction.createdAt);
+    let dateKey: string;
+
+    if (isToday(date)) {
+      dateKey = 'TODAY';
+    } else if (isYesterday(date)) {
+      dateKey = 'YESTERDAY';
+    } else {
+      dateKey = format(date, 'MMM d, yyyy').toUpperCase();
+    }
+
+    if (!grouped.has(dateKey)) {
+      grouped.set(dateKey, []);
+    }
+    grouped.get(dateKey)!.push(transaction);
+  });
+
+  // Preserve backend ordering; just convert to array
+  return Array.from(grouped.entries()).map(([dateLabel, transactions]) => ({
+    dateLabel,
+    transactions,
+  }));
+};
+
+export const getTransactionDescription = (transaction: ITransaction) => {
+  if (transaction.comment) return transaction.comment;
+  if (transaction.rewardProgramName)
+    return `Rewarded Program ${transaction.rewardProgramName}`;
+  if (transaction.type === ETransactionType.REDEEM) return 'Paid on Request';
+  if (transaction.type === ETransactionType.EARNED) return 'Balance Top Up';
+  if (transaction.type === ETransactionType.PROGRAM_REPLENISHMENT)
+    return `Freezed amount`;
+  return 'Transaction';
 };

@@ -9,6 +9,7 @@ import { ICreateProgramPayload, IEditProgramPayload } from './program.types';
 import { EProgramStatus } from '@/enums';
 import { toast } from 'sonner';
 import { UserQueryKey } from '../user/useUser';
+import { MerchantQueryKey } from '../merchant/useMerchant';
 
 export const enum ProgramQueryKey {
   fetchPrograms = 'fetchPrograms',
@@ -138,6 +139,9 @@ export const useProgram = () => {
       client.invalidateQueries({
         queryKey: [UserQueryKey.fetchBalance],
       });
+      client.invalidateQueries({
+        queryKey: [MerchantQueryKey.fetchMerchantTransactionHistory],
+      });
       toast.success(`Program funded successfully`);
     },
     onError: error => {
@@ -155,6 +159,9 @@ export const useProgram = () => {
       });
       client.invalidateQueries({
         queryKey: [UserQueryKey.fetchBalance],
+      });
+      client.invalidateQueries({
+        queryKey: [MerchantQueryKey.fetchMerchantTransactionHistory],
       });
       toast.success(`Program topped up successfully`);
     },

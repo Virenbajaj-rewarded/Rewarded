@@ -1,10 +1,13 @@
 import { useWallet } from './useWallet';
-import { ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import IncomingIcon from '@/assets/incoming.svg?react';
 import OutgoingIcon from '@/assets/outgoing.svg?react';
+import { getTransactionDescription } from '@/utils';
+import QrCodeIcon from '@/assets/qr.svg?react';
+import { QRModal } from '@/pages/store-profile/QRModal';
+import { ERole } from '@/enums';
 
 const Wallet = () => {
   const {
@@ -16,8 +19,12 @@ const Wallet = () => {
     isFetchingNextPage,
     formatTransactionTime,
     formatTransactionAmount,
-    getTransactionDescription,
     isIncoming,
+    profileId,
+    isQRModalOpen,
+    setIsQRModalOpen,
+    balance,
+    isBalanceLoading,
   } = useWallet();
 
   if (isError) {
@@ -37,7 +44,36 @@ const Wallet = () => {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-bold text-white">Wallet</h1>
+        <Button
+          onClick={() => setIsQRModalOpen(true)}
+          className="bg-[#3C83F6] hover:bg-[#3C83F6]/90"
+        >
+          <QrCodeIcon className="h-4 w-4  text-[#3C83F6]" />
+          My QR
+        </Button>
+      </div>
+
+      <Card className="bg-[#141414] border-none p-6 flex items-center">
+        <div className="flex items-center justify-between w-full">
+          <div className="space-y-2">
+            <h3 className="text-sm text-[#8c8c8c]">Available Points</h3>
+            {isBalanceLoading ? (
+              <Skeleton className="h-8 w-32" />
+            ) : (
+              <p className="text-3xl font-medium text-white">
+                {balance?.points?.toLocaleString() || '0'}
+              </p>
+            )}
+          </div>
+          <Button size="sm" className="bg-[#3C83F6] hover:bg-[#3C83F6]/90">
+            Top Up
+          </Button>
+        </div>
+      </Card>
+
+      <div className="pt-10">
         <h1 className="text-2xl font-bold text-foreground">
           Transaction history
         </h1>
@@ -111,6 +147,16 @@ const Wallet = () => {
           )}
         </div>
       )}
+      <QRModal
+        open={isQRModalOpen}
+        onOpenChange={setIsQRModalOpen}
+        value={{
+          value: profileId,
+          type: 'customer_profile',
+          role: ERole.MERCHANT,
+        }}
+        showText={false}
+      />
     </div>
   );
 };
