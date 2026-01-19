@@ -522,70 +522,79 @@ export class MerchantsService {
     const merchantUserId = merchant.userId;
 
     const [stats] = await this.prisma.$queryRawUnsafe<
-      {
-        totalCustomers: number;
-        newCustomersLastMonth: number;
-        totalPointsCredited: number;
-        totalPointsRedeemed: number;
-      }[]
+        {
+          totalCustomers: number;
+          newCustomersLastMonth: number;
+          totalPointsCredited: number;
+          totalPointsRedeemed: number;
+        }[]
     >(
-      `
-              WITH
-                  interactions AS (
-                      SELECT
-                          CASE
-                              WHEN le."fromUserId" = $1::uuid THEN le."toUserId"
-                              ELSE le."fromUserId"
-                              END AS "customerId",
-                          le."createdAt",
-                          le."type",
-                          le."points",
-                          le."fromUserId",
-                          le."toUserId"
-                      FROM "ledger_events" le
-                      WHERE le."fromUserId" = $1::uuid OR le."toUserId" = $1::uuid
-                  ),
-
-                  first_visits AS (
+        `
+          WITH
+            interactions AS (
               SELECT
-                  "customerId",
-                  MIN("createdAt") AS "firstVisit"
-              FROM interactions
-              WHERE "customerId" IS NOT NULL
-              GROUP BY "customerId"
-                  ),
+                CASE
+                  WHEN le."fromUserId" = $1::uuid THEN le."toUserId"
+                  ELSE le."fromUserId"
+                  END AS "customerId",
+                le."createdAt",
+                le."type",
+                le."amount",
+                le."points",
+                le."fromUserId",
+                le."toUserId"
+              FROM "ledger_events" le
+              WHERE le."fromUserId" = $1::uuid OR le."toUserId" = $1::uuid
+            ),
 
-                  date_bounds AS (
-              SELECT
-                  date_trunc('month', now()) AS this_month,
-                  date_trunc('month', now()) - interval '1 month' AS prev_month
-                  )
+            first_visits AS (
+          SELECT
+            "customerId",
+            MIN("createdAt") AS "firstVisit"
+          FROM interactions
+          WHERE "customerId" IS NOT NULL
+          GROUP BY "customerId"
+            ),
 
-              SELECT
-                      (SELECT COUNT(*) FROM first_visits) AS "totalCustomers",
+            date_bounds AS (
+          SELECT
+            date_trunc('month', now()) AS this_month,
+            date_trunc('month', now()) - interval '1 month' AS prev_month
+            )
 
-                      (SELECT COUNT(*)
-                       FROM first_visits, date_bounds
-                       WHERE "firstVisit" >= prev_month
-                         AND "firstVisit" < this_month
-                      ) AS "newCustomersLastMonth",
+          SELECT
+              (SELECT COUNT(*) FROM first_visits) AS "totalCustomers",
 
-                      COALESCE((
-                                   SELECT SUM(points)
-                                   FROM interactions
-                                   WHERE type = 'REDEEM'
-                                     AND "fromUserId" = $1::uuid
-                          ), 0) AS "totalPointsCredited",
+              (SELECT COUNT(*)
+               FROM first_visits, date_bounds
+               WHERE "firstVisit" >= prev_month
+                 AND "firstVisit" < this_month
+              ) AS "newCustomersLastMonth",
 
-                      COALESCE((
-                                   SELECT SUM(points)
-                                   FROM interactions
-                                   WHERE type = 'REDEEM'
-                                     AND "toUserId" = $1::uuid
-                          ), 0) AS "totalPointsRedeemed"
-              ;
-          `,
-      merchantUserId,
+              COALESCE((
+                         SELECT SUM(points)
+                         FROM interactions
+                         WHERE type = 'REDEEM'
+                           AND "fromUserId" = $1::uuid
+                ), 0) AS "totalPointsCredited",
+
+              COALESCE((
+                         SELECT SUM(points)
+                         FROM interactions
+                         WHERE type = 'REDEEM'
+                           AND "toUserId" = $1::uuid
+                ), 0)
+                +
+              COALESCE((
+                         SELECT SUM(amount)
+                         FROM interactions
+                         WHERE type IN ('TRANSFER', 'PAYMENT_REQUEST')
+                           AND "toUserId" = $1::uuid
+                ), 0)
+                                                  AS "totalPointsRedeemed"
+          ;
+        `,
+        merchantUserId,
     );
 
     return {
@@ -597,8 +606,8 @@ export class MerchantsService {
   }
 
   async getCustomers(
-    firebaseId: string,
-    pagination: PaginationQueryDto,
+      firebaseId: string,
+      pagination: PaginationQueryDto,
   ): Promise<Paginated<CustomerStatsDto>> {
     const merchant = await this.getMerchantByFirebaseId(firebaseId);
     const merchantUserId = merchant.userId;
@@ -608,80 +617,97 @@ export class MerchantsService {
     const offset = (page - 1) * limit;
 
     const rows = await this.prisma.$queryRaw<
-      {
-        customerId: string;
-        fullName: string | null;
-        earned: number;
-        spent: number;
-        total: number;
-      }[]
+        {
+          customerId: string;
+          fullName: string | null;
+          earned: number;
+          spent: number;
+          total: number;
+        }[]
     >`
       WITH related_events AS (
-          SELECT 
-              le."fromUserId",
-              le."toUserId",
-              le.points,
-              le.type,
-              le."createdAt"
-          FROM ledger_events le
-          WHERE 
-              le.type = 'REDEEM'
-              AND (
-                  le."fromUserId" = ${merchantUserId}::uuid
-               OR le."toUserId" = ${merchantUserId}::uuid
-              )
+        SELECT
+          le."fromUserId",
+          le."toUserId",
+          le.points,
+          le.amount,
+          le.type,
+          le."createdAt"
+        FROM ledger_events le
+        WHERE
+          (
+            le.type = 'REDEEM'
+              OR le.type IN ('TRANSFER', 'PAYMENT_REQUEST')
+            )
+          AND (
+          le."fromUserId" = ${merchantUserId}::uuid
+         OR le."toUserId"   = ${merchantUserId}::uuid
+          )
       ),
-    
-      customers AS (
-          SELECT DISTINCT 
-              u.id AS "customerId",
-              u."fullName"
-          FROM users u
-          JOIN related_events re
-            ON re."fromUserId" = u.id OR re."toUserId" = u.id
-          WHERE u.id != ${merchantUserId}::uuid
-      ),
-    
-      aggregated AS (
-          SELECT
-              c."customerId",
-              c."fullName",
 
-              MIN(re."createdAt") AS "firstTransactionAt",
-    
-              -- earned: customer → merchant
-              COALESCE(SUM(
-                  CASE
-                    WHEN re."fromUserId" = c."customerId"
-                     AND re."toUserId" = ${merchantUserId}::uuid
-                    THEN re.points ELSE 0 END
-              ), 0) AS earned,
-    
-              -- spent: merchant → customer
-              COALESCE(SUM(
-                  CASE
-                    WHEN re."fromUserId" = ${merchantUserId}::uuid
-                     AND re."toUserId" = c."customerId"
-                    THEN re.points ELSE 0 END
-              ), 0) AS spent
-    
-          FROM customers c
-          LEFT JOIN related_events re
-            ON (re."fromUserId" = c."customerId" OR re."toUserId" = c."customerId")
-          GROUP BY c."customerId", c."fullName"
-      ),
-    
-      final AS (
-          SELECT 
-              *,
-              COUNT(*) OVER() AS total
-          FROM aggregated
-          ORDER BY "firstTransactionAt" DESC
-          LIMIT ${limit} OFFSET ${offset}
-      )
-    
+           customers AS (
+             SELECT DISTINCT
+               u.id AS "customerId",
+               u."fullName"
+             FROM users u
+                    JOIN related_events re
+                         ON re."fromUserId" = u.id OR re."toUserId" = u.id
+             WHERE u.id != ${merchantUserId}::uuid
+        ),
+
+        aggregated AS (
+      SELECT
+        c."customerId",
+        c."fullName",
+
+        MIN(re."createdAt") AS "firstTransactionAt",
+
+        -- earned: customer → merchant
+        COALESCE(SUM(
+        CASE
+        WHEN re.type = 'REDEEM'
+        AND re."toUserId" = ${merchantUserId}::uuid
+        AND re."fromUserId" = c."customerId"
+        THEN re.points
+
+        WHEN re.type IN ('TRANSFER', 'PAYMENT_REQUEST')
+        AND re."toUserId" = ${merchantUserId}::uuid
+        AND re."fromUserId" = c."customerId"
+        THEN COALESCE(re.amount, 0)
+
+        ELSE 0
+        END
+        ), 0) AS earned,
+
+
+        -- spent: merchant → customer
+        COALESCE(SUM(
+        CASE
+        WHEN re.type = 'REDEEM'
+        AND re."fromUserId" = ${merchantUserId}::uuid
+        AND re."toUserId" = c."customerId"
+        THEN re.points
+        ELSE 0
+        END
+        ), 0) AS spent
+
+      FROM customers c
+        LEFT JOIN related_events re
+      ON (re."fromUserId" = c."customerId" OR re."toUserId" = c."customerId")
+      GROUP BY c."customerId", c."fullName"
+        ),
+
+        final AS (
+      SELECT
+        *,
+        COUNT(*) OVER() AS total
+      FROM aggregated
+      ORDER BY "firstTransactionAt" DESC
+        LIMIT ${limit} OFFSET ${offset}
+        )
+
       SELECT * FROM final;
-  `;
+    `;
 
     if (!rows.length) return new Paginated([], 0, page, limit);
 

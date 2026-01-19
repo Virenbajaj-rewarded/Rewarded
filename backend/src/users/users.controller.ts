@@ -125,6 +125,23 @@ export class UsersController {
     return this.usersService.updateUserProfile(firebaseUser.uid, dto);
   }
 
+  @Get('me/discover')
+  @Roles(UserRole.USER)
+  @UseGuards(RolesGuard)
+  @ApiOperation({
+    summary: 'Discover stores (search by name/code and filters)',
+  })
+  @ApiPaginatedResponse(UserStoreDto, {
+    status: 200,
+    description: 'Paginated list of discovered stores',
+  })
+  async discoverStores(
+      @ReqFirebase() firebaseUser: DecodedIdToken,
+      @Query() query: DiscoverStoresQueryDto,
+  ): Promise<Paginated<UserStoreDto>> {
+    return this.usersService.discoverStores(firebaseUser.uid, query);
+  }
+
   @Get('me/stores')
   @Roles(UserRole.USER)
   @UseGuards(RolesGuard)
@@ -136,14 +153,14 @@ export class UsersController {
     description: 'Paginated list of user stores',
   })
   async getMyStores(
-    @ReqFirebase() firebaseUser: DecodedIdToken,
-    @Query() query: UserStoresQueryDto,
+      @ReqFirebase() firebaseUser: DecodedIdToken,
+      @Query() query: UserStoresQueryDto,
   ): Promise<Paginated<UserStoreDto>> {
     return this.usersService.getMyStores(
-      firebaseUser.uid,
-      query.page,
-      query.limit,
-      query.storeType,
+        firebaseUser.uid,
+        query.page,
+        query.limit,
+        query.storeType,
     );
   }
 

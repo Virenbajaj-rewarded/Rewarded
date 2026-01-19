@@ -111,8 +111,8 @@ export class MerchantsController {
     description: 'Paginated list of customers',
   })
   async getMyCustomers(
-    @ReqFirebase() firebaseUser: DecodedIdToken,
-    @Query() pagination: PaginationQueryDto,
+      @ReqFirebase() firebaseUser: DecodedIdToken,
+      @Query() pagination: PaginationQueryDto,
   ): Promise<Paginated<CustomerStatsDto>> {
     return this.merchantsService.getCustomers(firebaseUser.uid, pagination);
   }
@@ -130,7 +130,7 @@ export class MerchantsController {
     type: MerchantStatsOverviewDto,
   })
   async getStats(
-    @ReqFirebase() user: DecodedIdToken,
+      @ReqFirebase() user: DecodedIdToken,
   ): Promise<MerchantStatsOverviewDto> {
     return this.merchantsService.getStats(user.uid);
   }

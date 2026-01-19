@@ -221,306 +221,62 @@ export class UsersService {
     };
   }
 
-  async getMyStores(
-    firebaseId: string,
-    page = 1,
-    limit = 10,
-    storeType?: StoreType,
-  ): Promise<Paginated<UserStoreDto>> {
-    const offset = (page - 1) * limit;
+    async discoverStores(
+        firebaseId: string,
+        query: DiscoverStoresQueryDto,
+    ): Promise<Paginated<UserStoreDto>> {
+        const page = query.page ?? 1;
+        const limit = query.limit ?? 10;
+        const offset = (page - 1) * limit;
 
-    const [user] = await this.prisma.$queryRawUnsafe<
-      { id: string; location: string | null }[]
-    >(
-      `
-      SELECT 
-        u.id,
-        ST_AsText(u.location) AS location
-      FROM "users" u
-      WHERE u."firebaseId" = $1
-      LIMIT 1
-    `,
-      firebaseId,
-    );
-
-    if (!user) throw new Error('User not found');
-
-    const userId = user.id;
-    const userLocationWKT = user.location;
-
-    const userLocationSQL = userLocationWKT
-      ? `ST_GeomFromText('${userLocationWKT}', 4326)`
-      : null;
-
-    const params = [userId];
-    if (storeType) params.push(storeType);
-
-    const typeFilter = storeType ? `AND m."storeType" = $2::"StoreType"` : '';
-
-    const distanceSelect = userLocationSQL
-      ? `ROUND(
-       (ST_Distance(${userLocationSQL}::geography, wp.location::geography) / 1000)::numeric,
-       2
-     ) AS distance`
-      : `NULL AS distance`;
-
-    const mainQuery = `
-    WITH earned AS (
-        SELECT DISTINCT
-            m.id, m."businessCode", m."businessName", m."storeType", m."logoKey", m.location
-        FROM ledger_events le
-        JOIN reward_programs rp ON rp.id = le."programId"
-        JOIN merchants m ON m.id = rp."merchantId"
-        WHERE le.type = 'REDEEM'
-          AND m."businessCode" IS NOT NULL
-          AND le."toUserId" = $1::uuid
-          AND NOT EXISTS (
-          SELECT 1
-          FROM "UserStorePreference" usp
-          WHERE usp."userId" = $1::uuid
-          AND usp."merchantId" = m.id
-          AND usp.removed = true
-          )
-        ${typeFilter}
-    ),
-
-    liked AS (
-        SELECT DISTINCT
-            m.id, m."businessCode", m."businessName", m."storeType", m."logoKey", m.location
-        FROM "UserStorePreference" usp
-        JOIN merchants m ON m.id = usp."merchantId"
-        WHERE usp."userId" = $1::uuid
-          AND m."businessCode" IS NOT NULL
-          AND usp.removed = false
-        ${typeFilter}
-    ),
-
-    base AS (
-        SELECT * FROM earned
-        UNION
-        SELECT * FROM liked
-    ),
-
-    with_program AS (
-        SELECT
-            b.id,
-            b."businessCode",
-            b."businessName",
-            b."storeType",
-            b."logoKey",
-            b.location,
-
-            rp.id  AS "rpId",
-            rp.name AS "rpName",
-            rp.strategy AS "rpStrategy",
-            rp."percentBack" AS "rpPercentBack",
-            rp."spendThreshold" AS "rpSpendThreshold",
-            rp."rewardPercent" AS "rpRewardPercent",
-            rp."maxDailyBudget" AS "rpMaxDailyBudget",
-            rp."offerType" AS "rpOfferType"
-        FROM base b
-        LEFT JOIN LATERAL (
-            SELECT *
-            FROM reward_programs rp
-            WHERE rp."merchantId" = b.id
-              AND rp.status = 'ACTIVE'
-            LIMIT 1
-        ) rp ON true
-    ),
-
-    with_points AS (
-        SELECT
-            wp.id,
-            wp."businessCode",
-            wp."businessName",
-            wp."storeType",
-            wp."logoKey",
-
-            wp."rpId",
-            wp."rpName",
-            wp."rpStrategy",
-            wp."rpPercentBack",
-            wp."rpSpendThreshold",
-            wp."rpRewardPercent",
-            wp."rpMaxDailyBudget",
-            wp."rpOfferType",
-
-        COALESCE((
-        SELECT SUM(le.points)
-        FROM ledger_events le
-        WHERE le.type = 'REDEEM'
-        AND le."toUserId" = $1::uuid
-        AND le."programId" = wp."rpId"
-        ), 0) AS "rewardPoints",
-            
-        CASE
-            WHEN wp."rpStrategy" = 'SPEND_TO_EARN'
-            THEN cp."accumulatedAmount"
-            ELSE NULL
-        END AS "userProgress",
-
-        ${distanceSelect}
-
-    FROM with_program wp
-        LEFT JOIN "customer-progresses" cp
-    ON cp."consumerId" = $1::uuid
-        AND cp."programId" = wp."rpId"
-        AND cp."merchantId" = wp.id
-        )
-
-    SELECT *
-    FROM with_points
-    ORDER BY
-        CASE
-            WHEN "rewardPoints" > 0 THEN 0
-            ELSE 1
-            END,
-        CASE
-            WHEN "rewardPoints" > 0 THEN "rewardPoints"
-            ELSE NULL
-            END DESC,
-        "businessName" ASC
-    OFFSET ${storeType ? '$3' : '$2'}
-    LIMIT  ${storeType ? '$4' : '$3'};
-  `;
-
-    const paginationParams = storeType
-      ? [...params, offset, limit]
-      : [...params, offset, limit];
-
-    const merchants = await this.prisma.$queryRawUnsafe<
-      {
-        id: string;
-        businessCode: string;
-        businessName: string;
-        logoKey?: string;
-        storeType?: StoreType;
-        rewardPoints: number;
-        distance?: string | null;
-
-        rpId?: string | null;
-        rpName?: string | null;
-        rpStrategy?: RewardStrategy | null;
-        rpPercentBack?: number | null;
-        rpSpendThreshold?: number | null;
-        rpRewardPercent?: number | null;
-        rpMaxDailyBudget?: number | null;
-        rpOfferType?: OfferType | null;
-        userProgress?: string | null;
-      }[]
-    >(mainQuery, ...paginationParams);
-
-    const countQuery = `
-    SELECT COUNT(*)::int AS count FROM (
-      SELECT DISTINCT id FROM (
-        ${mainQuery.replace(/OFFSET[\s\S]*/, '')}
-      ) t
-    ) sub;
-  `;
-
-    const [{ count }] = await this.prisma.$queryRawUnsafe<{ count: number }[]>(
-      countQuery,
-      ...paginationParams,
-    );
-
-    const items: UserStoreDto[] = [];
-
-    for (const m of merchants) {
-      const logoUrl = m.logoKey
-        ? await this.fileStorageService.getReadUrl(m.logoKey)
-        : undefined;
-
-      items.push({
-        id: m.id,
-        businessCode: m.businessCode,
-        name: m.businessName,
-        logoUrl,
-        storeType: m.storeType,
-        rewardPoints: Number(m.rewardPoints),
-        distance: m.distance ? Number(m.distance) : null,
-        isLiked: true,
-        activeRewardProgram: m.rpId
-          ? {
-              id: m.rpId,
-              name: m.rpName,
-              strategy: m.rpStrategy,
-              percentBack: m.rpPercentBack ? Number(m.rpPercentBack) : null,
-              spendThreshold: m.rpSpendThreshold
-                ? Number(m.rpSpendThreshold)
-                : null,
-              rewardPercent: m.rpRewardPercent
-                ? Number(m.rpRewardPercent)
-                : null,
-              maxDailyBudget: m.rpMaxDailyBudget
-                ? Number(m.rpMaxDailyBudget)
-                : null,
-              offerType: m.rpOfferType,
-              userProgress:
-                m.userProgress !== null ? Number(m.userProgress) : null,
-            }
-          : null,
-      });
-    }
-
-    return new Paginated(items, count, page, limit);
-  }
-
-  async discoverStores(
-    firebaseId: string,
-    query: DiscoverStoresQueryDto,
-  ): Promise<Paginated<UserStoreDto>> {
-    const page = query.page ?? 1;
-    const limit = query.limit ?? 10;
-    const offset = (page - 1) * limit;
-
-    const [user] = await this.prisma.$queryRawUnsafe<
-      { id: string; location: string | null }[]
-    >(
-      `
+        const [user] = await this.prisma.$queryRawUnsafe<
+            { id: string; location: string | null }[]
+        >(
+            `
                 SELECT id, ST_AsText(location) AS location
                 FROM "users"
                 WHERE "firebaseId" = $1
                 LIMIT 1
             `,
-      firebaseId,
-    );
+            firebaseId,
+        );
 
-    if (!user) throw new Error('User not found');
+        if (!user) throw new Error('User not found');
 
-    const userLocationSQL = user.location
-      ? `ST_GeomFromText('${user.location}', 4326)`
-      : null;
+        const userLocationSQL = user.location
+            ? `ST_GeomFromText('${user.location}', 4326)`
+            : null;
 
-    const distanceSelect = userLocationSQL
-      ? `ROUND(
+        const distanceSelect = userLocationSQL
+            ? `ROUND(
         (ST_Distance(${userLocationSQL}::geography, m.location::geography) / 1000)::numeric,
         2
       )`
-      : `NULL`;
+            : `NULL`;
 
-    const params: any[] = [user.id];
-    let idx = 2;
+        const params: any[] = [user.id];
+        let idx = 2;
 
-    let searchFilter = '';
-    if (query.search) {
-      searchFilter = `
+        let searchFilter = '';
+        if (query.search) {
+            searchFilter = `
       AND (
         m."businessName" ILIKE $${idx}
         OR m."businessCode" ILIKE $${idx}
       )
     `;
-      params.push(`%${query.search}%`);
-      idx++;
-    }
+            params.push(`%${query.search}%`);
+            idx++;
+        }
 
-    let typeFilter = '';
-    if (query.storeType) {
-      typeFilter = `AND m."storeType" = $${idx}::"StoreType"`;
-      params.push(query.storeType);
-      idx++;
-    }
+        let typeFilter = '';
+        if (query.storeType) {
+            typeFilter = `AND m."storeType" = $${idx}::"StoreType"`;
+            params.push(query.storeType);
+            idx++;
+        }
 
-    const mainQuery = `
+        const mainQuery = `
             SELECT
                 m.id,
                 m."businessCode",
@@ -539,15 +295,24 @@ export class UsersService {
                             AND usp.removed = false
                     )
                         OR
-                    EXISTS (
-                        SELECT 1
-                        FROM ledger_events le
-                                 JOIN reward_programs rp2 ON rp2.id = le."programId"
-                        WHERE le.type = 'EARN'
-                          AND le."toUserId" = $1::uuid
-                            AND rp2."merchantId" = m.id
+                    (
+                        EXISTS (
+                            SELECT 1
+                            FROM ledger_events le
+                                     JOIN reward_programs rp2 ON rp2.id = le."programId"
+                            WHERE le.type = 'REDEEM'
+                              AND le."toUserId" = $1::uuid
+                                AND rp2."merchantId" = m.id
+                        )
+                            AND NOT EXISTS (
+                            SELECT 1
+                            FROM "UserStorePreference" usp
+                            WHERE usp."userId" = $1::uuid
+                                AND usp."merchantId" = m.id
+                                AND usp.removed = true
+                        )
                     )
-                    ) AS "isLiked",
+                ) AS "isLiked",
 
                 rp.id AS "rpId",
                 rp.name AS "rpName",
@@ -574,29 +339,29 @@ export class UsersService {
                 LIMIT ${limit} OFFSET ${offset};
         `;
 
-    const merchants = await this.prisma.$queryRawUnsafe<
-      {
-        id: string;
-        businessCode: string;
-        businessName: string;
-        storeType: StoreType;
-        logoKey: string | null;
+        const merchants = await this.prisma.$queryRawUnsafe<
+            {
+                id: string;
+                businessCode: string;
+                businessName: string;
+                storeType: StoreType;
+                logoKey: string | null;
 
-        distance: number | null;
-        isLiked: boolean;
+                distance: number | null;
+                isLiked: boolean;
 
-        rpId: string;
-        rpName: string;
-        rpStrategy: RewardStrategy;
-        rpPercentBack: number | null;
-        rpSpendThreshold: number | null;
-        rpRewardPercent: number | null;
-        rpMaxDailyBudget: number;
-        rpOfferType: OfferType;
-      }[]
-    >(mainQuery, ...params);
+                rpId: string;
+                rpName: string;
+                rpStrategy: RewardStrategy;
+                rpPercentBack: number | null;
+                rpSpendThreshold: number | null;
+                rpRewardPercent: number | null;
+                rpMaxDailyBudget: number;
+                rpOfferType: OfferType;
+            }[]
+        >(mainQuery, ...params);
 
-    const countQuery = `
+        const countQuery = `
             SELECT COUNT(*)::int AS count
             FROM merchants m
                 INNER JOIN reward_programs rp
@@ -607,90 +372,90 @@ export class UsersService {
                 ${typeFilter}
         `;
 
-    const [{ count }] = await this.prisma.$queryRawUnsafe<{ count: number }[]>(
-      countQuery,
-      ...params,
-    );
+        const [{ count }] = await this.prisma.$queryRawUnsafe<{ count: number }[]>(
+            countQuery,
+            ...params,
+        );
 
-    const items: UserStoreDto[] = await Promise.all(
-      merchants.map(async (m) => {
-        const logoUrl = m.logoKey
-          ? await this.fileStorageService.getReadUrl(m.logoKey)
-          : null;
+        const items: UserStoreDto[] = await Promise.all(
+            merchants.map(async (m) => {
+                const logoUrl = m.logoKey
+                    ? await this.fileStorageService.getReadUrl(m.logoKey)
+                    : null;
 
-        return {
-          id: m.id,
-          name: m.businessName,
-          businessCode: m.businessCode,
-          logoUrl,
-          storeType: m.storeType,
-          distance: m.distance !== null ? Number(m.distance) : null,
-          rewardPoints: null,
-          isLiked: Boolean(m.isLiked),
-          activeRewardProgram: {
-            id: m.rpId,
-            name: m.rpName,
-            strategy: m.rpStrategy,
-            offerType: m.rpOfferType,
-            maxDailyBudget: Number(m.rpMaxDailyBudget),
-            percentBack: m.rpPercentBack ? Number(m.rpPercentBack) : null,
-            spendThreshold: m.rpSpendThreshold
-              ? Number(m.rpSpendThreshold)
-              : null,
-            rewardPercent: m.rpRewardPercent ? Number(m.rpRewardPercent) : null,
-            userProgress: null,
-          },
-        };
-      }),
-    );
+                return {
+                    id: m.id,
+                    name: m.businessName,
+                    businessCode: m.businessCode,
+                    logoUrl,
+                    storeType: m.storeType,
+                    distance: m.distance !== null ? Number(m.distance) : null,
+                    rewardPoints: null,
+                    isLiked: Boolean(m.isLiked),
+                    activeRewardProgram: {
+                        id: m.rpId,
+                        name: m.rpName,
+                        strategy: m.rpStrategy,
+                        offerType: m.rpOfferType,
+                        maxDailyBudget: Number(m.rpMaxDailyBudget),
+                        percentBack: m.rpPercentBack ? Number(m.rpPercentBack) : null,
+                        spendThreshold: m.rpSpendThreshold
+                            ? Number(m.rpSpendThreshold)
+                            : null,
+                        rewardPercent: m.rpRewardPercent ? Number(m.rpRewardPercent) : null,
+                        userProgress: null,
+                    },
+                };
+            }),
+        );
 
-    return new Paginated(items, count, page, limit);
-  }
+        return new Paginated(items, count, page, limit);
+    }
 
-  async getMyStoreByCode(
-    firebaseId: string,
-    businessCode: string,
-  ): Promise<UserStoreDetailsDto> {
-    const user = await this.getProfileByFirebaseId(firebaseId);
+    async getMyStoreByCode(
+        firebaseId: string,
+        businessCode: string,
+    ): Promise<UserStoreDetailsDto> {
+        const user = await this.getProfileByFirebaseId(firebaseId);
 
-    const [merchant] = await this.prisma.$queryRawUnsafe<
-      {
-        id: string;
-        merchantUserId: string;
-        businessName: string;
-        businessEmail?: string;
-        businessPhoneNumber?: string;
-        businessAddress?: string;
-        businessCode: string;
-        tgUsername?: string;
-        whatsppUsername?: string;
-        storeType?: StoreType;
-        logoKey?: string;
-        description?: string;
-        longitude?: number;
-        latitude?: number;
-        distance?: number | null;
-        isLiked: boolean;
+        const [merchant] = await this.prisma.$queryRawUnsafe<
+            {
+                id: string;
+                merchantUserId: string;
+                businessName: string;
+                businessEmail?: string;
+                businessPhoneNumber?: string;
+                businessAddress?: string;
+                businessCode: string;
+                tgUsername?: string;
+                whatsppUsername?: string;
+                storeType?: StoreType;
+                logoKey?: string;
+                description?: string;
+                longitude?: number;
+                latitude?: number;
+                distance?: number | null;
+                isLiked: boolean;
 
-        rewardId?: string;
-        rewardName?: string;
-        rewardOfferType?: OfferType;
-        rewardMaxDailyBudget?: number;
-        strategy?: RewardStrategy;
-        percentBack?: number;
-        spendThreshold?: number;
-        rewardPercent?: number;
-        userProgress?: number;
+                rewardId?: string;
+                rewardName?: string;
+                rewardOfferType?: OfferType;
+                rewardMaxDailyBudget?: number;
+                strategy?: RewardStrategy;
+                percentBack?: number;
+                spendThreshold?: number;
+                rewardPercent?: number;
+                userProgress?: number;
 
-        reward_points: number;
-        spent_points: number;
+                reward_points: number;
+                spent_points: number;
 
-        status: MerchantStatus;
-        createdAt: Date;
-        updatedAt: Date;
-      }[]
-    >(
-      `
+                status: MerchantStatus;
+                createdAt: Date;
+                updatedAt: Date;
+            }[]
+        >(
+            `
           WITH user_loc AS (
               SELECT location
               FROM "users"
@@ -740,8 +505,9 @@ export class UsersService {
               -- reward points balance
               COALESCE(SUM(
                                CASE
-                                   WHEN le.type = 'REDEEM' AND le."toUserId" = $1::uuid THEN le."points"
-                                   WHEN le.type = 'REDEEM' AND le."fromUserId" = $1::uuid THEN -le."points"
+                                   WHEN le.type = 'REDEEM'
+                                       AND le."toUserId" = $1::uuid
+                                   THEN le."points"
                                    ELSE 0
                                    END
                        ), 0) AS reward_points,
@@ -749,29 +515,45 @@ export class UsersService {
               -- spent in rewards
               COALESCE(SUM(
                                CASE
-                                   WHEN le.type = 'REDEEM' AND le."fromUserId" = $1::uuid THEN le."amount"
+                                   WHEN le.type IN ('TRANSFER', 'PAYMENT_REQUEST')
+                                       AND le."fromUserId" = $1::uuid
+                                   THEN COALESCE(le."amount", 0)
+
+                                   WHEN le.type = 'REDEEM'
+                                       AND le."toUserId" = $1::uuid
+                                   THEN COALESCE(le."amount", 0)
+
                                    ELSE 0
                                    END
                        ), 0) AS spent_points,
 
               -- is liked
               (
-                EXISTS (
-                    SELECT 1
-                    FROM "UserStorePreference" usp
-                    WHERE usp."userId" = $1::uuid
-                      AND usp."merchantId" = m.id
-                      AND usp.removed = false
-                )
-                OR
-                COALESCE(SUM(
-                    CASE
-                        WHEN le.type = 'REDEEM'
-                         AND le."fromUserId" = $1::uuid
-                        THEN le."amount"
-                        ELSE 0
-                    END
-                ), 0) > 0
+                  EXISTS (
+                      SELECT 1
+                      FROM "UserStorePreference" usp
+                      WHERE usp."userId" = $1::uuid
+                          AND usp."merchantId" = m.id
+                          AND usp.removed = false
+                  )
+                      OR
+                  (
+                      EXISTS (
+                          SELECT 1
+                          FROM ledger_events le2
+                                   JOIN reward_programs rp2 ON rp2.id = le2."programId"
+                          WHERE le2.type = 'REDEEM'
+                            AND le2."toUserId" = $1::uuid
+                              AND rp2."merchantId" = m.id
+                      )
+                          AND NOT EXISTS (
+                          SELECT 1
+                          FROM "UserStorePreference" usp2
+                          WHERE usp2."userId" = $1::uuid
+                              AND usp2."merchantId" = m.id
+                              AND usp2.removed = true
+                      )
+                      )
               ) AS "isLiked"
 
           FROM merchants m
@@ -794,67 +576,295 @@ export class UsersService {
 
               LIMIT 1;
       `,
-      user.id,
-      businessCode,
-    );
+            user.id,
+            businessCode,
+        );
 
-    if (!merchant) {
-      throw new NotFoundException('Merchant not found');
+        if (!merchant) {
+            throw new NotFoundException('Merchant not found');
+        }
+
+        let activeRewardProgram = null;
+        if (merchant.rewardId) {
+            activeRewardProgram = {
+                id: merchant.rewardId,
+                name: merchant.rewardName,
+                offerType: merchant.rewardOfferType,
+                maxDailyBudget: merchant.rewardMaxDailyBudget,
+                strategy: merchant.strategy,
+                percentBack: merchant.percentBack,
+                spendThreshold: merchant.spendThreshold,
+                rewardPercent: merchant.rewardPercent,
+                userProgress: Number(merchant.userProgress.toFixed(2)) ?? 0,
+            };
+        }
+
+        const logoUrl = merchant.logoKey
+            ? await this.fileStorageService.getReadUrl(merchant.logoKey)
+            : undefined;
+
+        const distanceKm = merchant.distance
+            ? Math.round((Number(merchant.distance) / 1000) * 100) / 100
+            : undefined;
+
+        return {
+            id: merchant.id,
+            userId: merchant.merchantUserId,
+            businessName: merchant.businessName,
+            businessEmail: merchant.businessEmail,
+            businessPhoneNumber: merchant.businessPhoneNumber,
+            businessCode: merchant.businessCode,
+            tgUsername: merchant.tgUsername,
+            whatsppUsername: merchant.whatsppUsername,
+            location:
+                merchant.longitude && merchant.latitude && merchant.businessAddress
+                    ? {
+                        longitude: Number(merchant.longitude),
+                        latitude: Number(merchant.latitude),
+                        address: merchant.businessAddress,
+                    }
+                    : null,
+            storeType: merchant.storeType,
+            logoUrl,
+            isLiked: Boolean(merchant.isLiked),
+            description: merchant.description ?? null,
+            distance: distanceKm,
+            rewardPoints: Number(merchant.reward_points.toFixed(2)) ?? 0,
+            spent: Number(merchant.spent_points.toFixed(2)) ?? 0,
+            spentProgress: Number(merchant.userProgress.toFixed(2)) ?? 0,
+            activeRewardProgram,
+            status: merchant.status,
+            createdAt: merchant.createdAt,
+            updatedAt: merchant.updatedAt,
+        };
     }
 
-    let activeRewardProgram = null;
-    if (merchant.rewardId) {
-      activeRewardProgram = {
-        id: merchant.rewardId,
-        name: merchant.rewardName,
-        offerType: merchant.rewardOfferType,
-        maxDailyBudget: merchant.rewardMaxDailyBudget,
-        strategy: merchant.strategy,
-        percentBack: merchant.percentBack,
-        spendThreshold: merchant.spendThreshold,
-        rewardPercent: merchant.rewardPercent,
-        userProgress: merchant.userProgress ?? 0,
-      };
+    async getMyStoreByCode(
+        firebaseId: string,
+        businessCode: string,
+    ): Promise<UserStoreDetailsDto> {
+        const user = await this.getProfileByFirebaseId(firebaseId);
+
+        const [merchant] = await this.prisma.$queryRawUnsafe<
+            {
+                id: string;
+                merchantUserId: string;
+                businessName: string;
+                businessEmail?: string;
+                businessPhoneNumber?: string;
+                businessAddress?: string;
+                businessCode: string;
+                tgUsername?: string;
+                whatsppUsername?: string;
+                storeType?: StoreType;
+                logoKey?: string;
+                description?: string;
+                longitude?: number;
+                latitude?: number;
+                distance?: number | null;
+                isLiked: boolean;
+
+                rewardId?: string;
+                rewardName?: string;
+                rewardOfferType?: OfferType;
+                rewardMaxDailyBudget?: number;
+                strategy?: RewardStrategy;
+                percentBack?: number;
+                spendThreshold?: number;
+                rewardPercent?: number;
+                userProgress?: number;
+
+                reward_points: number;
+                spent_points: number;
+
+                status: MerchantStatus;
+                createdAt: Date;
+                updatedAt: Date;
+            }[]
+        >(
+            `
+                WITH user_loc AS (
+                    SELECT location
+                    FROM "users"
+                    WHERE id = $1::uuid
+                    )
+
+                SELECT
+                    m.id,
+                    m."userId" AS "merchantUserId",
+                    m."businessName",
+                    m."businessEmail",
+                    m."businessPhoneNumber",
+                    m."businessAddress",
+                    m."businessCode",
+                    m."tgUsername",
+                    m."whatsppUsername",
+                    m."storeType",
+                    m."logoKey",
+                    m."description",
+                    m."status",
+                    m."createdAt",
+                    m."updatedAt",
+
+                    ST_X(m.location) AS longitude,
+                    ST_Y(m.location) AS latitude,
+
+                    CASE
+                        WHEN (SELECT location FROM user_loc) IS NOT NULL THEN
+                            ST_Distance(
+                                    (SELECT location::geography FROM user_loc),
+                                    m.location::geography
+                            )
+                        ELSE NULL
+                        END AS distance,
+
+                    rp.id AS "rewardId",
+                    rp."name" AS "rewardName",
+                    rp."offerType" AS "rewardOfferType",
+                    rp."maxDailyBudget" AS "rewardMaxDailyBudget",
+                    rp.strategy,
+                    CAST(rp."percentBack" AS FLOAT) AS "percentBack",
+                    CAST(rp."spendThreshold" AS FLOAT) AS "spendThreshold",
+                    CAST(rp."rewardPercent" AS FLOAT) AS "rewardPercent",
+
+                    COALESCE(cp."accumulatedAmount", 0) AS "userProgress",
+
+                    -- reward points balance
+                    COALESCE(SUM(
+                                     CASE
+                                         WHEN le.type = 'REDEEM'
+                                             AND le."toUserId" = $1::uuid
+                                   THEN le."points"
+                                         ELSE 0
+                                         END
+                             ), 0) AS reward_points,
+
+                    -- spent in rewards
+                    COALESCE(SUM(
+                                     CASE
+                                         WHEN le.type IN ('TRANSFER', 'PAYMENT_REQUEST')
+                                             AND le."fromUserId" = $1::uuid
+                                   THEN COALESCE(le."amount", 0)
+
+                                         WHEN le.type = 'REDEEM'
+                                             AND le."toUserId" = $1::uuid
+                                   THEN COALESCE(le."amount", 0)
+
+                                         ELSE 0
+                                         END
+                             ), 0) AS spent_points,
+
+                    -- is liked
+                    (
+                        EXISTS (
+                            SELECT 1
+                            FROM "UserStorePreference" usp
+                            WHERE usp."userId" = $1::uuid
+                                AND usp."merchantId" = m.id
+                                AND usp.removed = false
+                        )
+                            OR
+                        (
+                            EXISTS (
+                                SELECT 1
+                                FROM ledger_events le2
+                                         JOIN reward_programs rp2 ON rp2.id = le2."programId"
+                                WHERE le2.type = 'REDEEM'
+                                  AND le2."toUserId" = $1::uuid
+                                    AND rp2."merchantId" = m.id
+                            )
+                                AND NOT EXISTS (
+                                SELECT 1
+                                FROM "UserStorePreference" usp2
+                                WHERE usp2."userId" = $1::uuid
+                                    AND usp2."merchantId" = m.id
+                                    AND usp2.removed = true
+                            )
+                            )
+                        ) AS "isLiked"
+
+                FROM merchants m
+                         LEFT JOIN reward_programs rp
+                                   ON rp."merchantId" = m.id AND rp.status = 'ACTIVE'
+
+                         LEFT JOIN "customer-progresses" cp
+                                   ON cp."merchantId" = m.id
+                                       AND cp."consumerId" = $1::uuid
+                                    AND cp."programId" = rp.id
+
+            LEFT JOIN "ledger_events" le
+                ON (le."fromUserId" = $1::uuid OR le."toUserId" = $1::uuid)
+                    AND le."programId" = rp.id
+
+                WHERE m."businessCode" = $2
+
+                GROUP BY
+                    m.id, rp.id, cp."accumulatedAmount", m.location
+
+                    LIMIT 1;
+            `,
+            user.id,
+            businessCode,
+        );
+
+        if (!merchant) {
+            throw new NotFoundException('Merchant not found');
+        }
+
+        let activeRewardProgram = null;
+        if (merchant.rewardId) {
+            activeRewardProgram = {
+                id: merchant.rewardId,
+                name: merchant.rewardName,
+                offerType: merchant.rewardOfferType,
+                maxDailyBudget: merchant.rewardMaxDailyBudget,
+                strategy: merchant.strategy,
+                percentBack: merchant.percentBack,
+                spendThreshold: merchant.spendThreshold,
+                rewardPercent: merchant.rewardPercent,
+                userProgress: Number(merchant.userProgress.toFixed(2)) ?? 0,
+            };
+        }
+
+        const logoUrl = merchant.logoKey
+            ? await this.fileStorageService.getReadUrl(merchant.logoKey)
+            : undefined;
+
+        const distanceKm = merchant.distance
+            ? Math.round((Number(merchant.distance) / 1000) * 100) / 100
+            : undefined;
+
+        return {
+            id: merchant.id,
+            userId: merchant.merchantUserId,
+            businessName: merchant.businessName,
+            businessEmail: merchant.businessEmail,
+            businessPhoneNumber: merchant.businessPhoneNumber,
+            businessCode: merchant.businessCode,
+            tgUsername: merchant.tgUsername,
+            whatsppUsername: merchant.whatsppUsername,
+            location:
+                merchant.longitude && merchant.latitude && merchant.businessAddress
+                    ? {
+                        longitude: Number(merchant.longitude),
+                        latitude: Number(merchant.latitude),
+                        address: merchant.businessAddress,
+                    }
+                    : null,
+            storeType: merchant.storeType,
+            logoUrl,
+            isLiked: Boolean(merchant.isLiked),
+            description: merchant.description ?? null,
+            distance: distanceKm,
+            rewardPoints: Number(merchant.reward_points.toFixed(2)) ?? 0,
+            spent: Number(merchant.spent_points.toFixed(2)) ?? 0,
+            spentProgress: Number(merchant.userProgress.toFixed(2)) ?? 0,
+            activeRewardProgram,
+            status: merchant.status,
+            createdAt: merchant.createdAt,
+            updatedAt: merchant.updatedAt,
+        };
     }
-
-    const logoUrl = merchant.logoKey
-      ? await this.fileStorageService.getReadUrl(merchant.logoKey)
-      : undefined;
-
-    const distanceKm = merchant.distance
-      ? Math.round((Number(merchant.distance) / 1000) * 100) / 100
-      : undefined;
-
-    return {
-      id: merchant.id,
-      userId: merchant.merchantUserId,
-      businessName: merchant.businessName,
-      businessEmail: merchant.businessEmail,
-      businessPhoneNumber: merchant.businessPhoneNumber,
-      businessCode: merchant.businessCode,
-      tgUsername: merchant.tgUsername,
-      whatsppUsername: merchant.whatsppUsername,
-      location:
-        merchant.longitude && merchant.latitude && merchant.businessAddress
-          ? {
-              longitude: Number(merchant.longitude),
-              latitude: Number(merchant.latitude),
-              address: merchant.businessAddress,
-            }
-          : null,
-      storeType: merchant.storeType,
-      logoUrl,
-      isLiked: Boolean(merchant.isLiked),
-      description: merchant.description ?? null,
-      distance: distanceKm,
-      rewardPoints: Number(merchant.reward_points) ?? 0,
-      spent: Number(merchant.spent_points) ?? 0,
-      activeRewardProgram,
-      status: merchant.status,
-      createdAt: merchant.createdAt,
-      updatedAt: merchant.updatedAt,
-    };
-  }
 
   async likeStore(
     firebaseId: string,
